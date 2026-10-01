@@ -53,3 +53,7 @@ desktop.ini
 # ── Results (optional — uncomment to exclude) ─────────────────────────────
 # results/
 # *.json
+
+# ── Other groups' coursework (not ours — do not commit) ───────────────────
+Desktop/Group 10.pptx
+Desktop/DOC-20260908-WA0256.pptx
