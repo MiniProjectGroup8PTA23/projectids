@@ -67,6 +67,10 @@ class StreamConfig:
     # Set to None to disable caching.
     cache_dir: str = None
 
+    # Decision threshold for binary classification (DDoS vs Benign).
+    # Raising threshold (e.g. 0.70 - 0.85) neutralizes False Positives.
+    threshold: float = 0.50
+
     @property
     def label(self) -> str:
         if self.mode == 'baseline':
@@ -95,6 +99,12 @@ class BatchReport:
     batch_time: float
     throughput: float
     profile: list = field(default_factory=list)
+    # Confusion matrix
+    tp: int = 0
+    fp: int = 0
+    tn: int = 0
+    fn: int = 0
+    fpr: float = 0.0
     # Drift evaluator output (populated only when true_drift_batches is set)
     detection_delay: int | None = None
     is_true_positive: bool = False
@@ -246,9 +256,10 @@ class StreamRunner:
         X_batch, y_batch = self.X_stream[start:end], self.y_stream[start:end]
 
         t0 = time.perf_counter()
-        preds = np.array([self.model.predict_one(x) for x in X_batch])
         scores = np.array([self.model.predict_proba_one(x).get(1, 0.0)
                            for x in X_batch])
+        thresh = getattr(cfg, 'threshold', 0.50)
+        preds = (scores >= thresh).astype(int)
 
         profile = self._profile(X_batch, y_batch)
         drift = self.drift_detector.update(profile)
@@ -283,10 +294,12 @@ class StreamRunner:
         tp = int(((preds == 1) & (y_batch == 1)).sum())
         fp = int(((preds == 1) & (y_batch == 0)).sum())
         fn = int(((preds == 0) & (y_batch == 1)).sum())
+        tn = int(((preds == 0) & (y_batch == 0)).sum())
         precision = tp / (tp + fp) if (tp + fp) else 0.0
         recall = tp / (tp + fn) if (tp + fn) else 0.0
         f1 = (2 * precision * recall / (precision + recall)
               if (precision + recall) else 0.0)
+        fpr = fp / (fp + tn) if (fp + tn) else 0.0
 
         elapsed = time.perf_counter() - t0
         report = BatchReport(
@@ -308,6 +321,11 @@ class StreamRunner:
             batch_time=elapsed,
             throughput=len(y_batch) / elapsed if elapsed > 0 else 0.0,
             profile=profile.tolist(),
+            tp=tp,
+            fp=fp,
+            tn=tn,
+            fn=fn,
+            fpr=fpr,
             detection_delay=detection_delay,
             is_true_positive=is_tp,
             is_false_positive=is_fp,
@@ -362,6 +380,11 @@ class StreamRunner:
             'mean_batch_ms': float(np.mean([r.batch_time for r in self.history]) * 1000),
             'mean_throughput': float(np.mean([r.throughput for r in self.history])),
             'features_used': self.config.n_features,
+            'total_tp': int(sum(r.tp for r in self.history)),
+            'total_fp': int(sum(r.fp for r in self.history)),
+            'total_tn': int(sum(r.tn for r in self.history)),
+            'total_fn': int(sum(r.fn for r in self.history)),
+            'overall_fpr': float(sum(r.fp for r in self.history) / max(sum(r.fp + r.tn for r in self.history), 1)),
         }
         # Include drift quality metrics if ground truth was provided
         if self._drift_evaluator is not None:

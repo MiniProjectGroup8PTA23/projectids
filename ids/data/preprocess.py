@@ -123,16 +123,21 @@ def load_cic_ddos2019(data_dir: str, sample_frac: float = 1.0,
     """
     data_path = Path(data_dir)
 
-    # Prefer parquet if available, fall back to CSV.
-    # Use rglob so files inside subdirectories (e.g. 01-12/, 03-11/) are found.
-    files = sorted(data_path.glob('*.parquet'))
-    if not files:
-        files = sorted(data_path.rglob('*.csv'))
-        # Exclude the synthetic fallback file when real data is present.
-        files = [f for f in files if 'synthetic' not in f.name.lower()]
+    if data_path.is_file():
+        files = [data_path]
+    else:
+        # Prefer parquet if available, fall back to CSV.
+        # Use rglob so files inside subdirectories (e.g. 01-12/, 03-11/) are found.
+        files = sorted(data_path.glob('*.parquet'))
+        if not files:
+            files = sorted(data_path.rglob('*.csv'))
+            # Exclude the synthetic fallback file when real data is present.
+            non_synth = [f for f in files if 'synthetic' not in f.name.lower()]
+            if non_synth:
+                files = non_synth
     if not files:
         raise FileNotFoundError(
-            f'No .parquet or .csv files found in {data_dir} (searched recursively). '
+            f'No .parquet or .csv files found at {data_dir}. '
             'Drop CIC-DDoS2019 files there and retry.')
 
     # Keep only the canonical feature columns + Label to drop metadata early
