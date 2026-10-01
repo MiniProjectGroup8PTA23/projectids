@@ -1,0 +1,194 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="DDoS IDS Architecture">
+    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10"
+                  guides="1" tooltips="1" connect="1" arrows="1"
+                  fold="1" page="1" pageScale="1"
+                  pageWidth="1200" pageHeight="700"
+                  math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Main architecture boundary -->
+        <mxCell id="boundary"
+          value="ONLINE DDoS-SPECIFIC INTRUSION DETECTION SYSTEM"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=none;fontSize=16;fontStyle=1;verticalAlign=top;align=center;spacingTop=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="1120" height="560" as="geometry"/>
+        </mxCell>
+
+        <!-- Network Traffic -->
+        <mxCell id="traffic"
+          value="&lt;b&gt;Network Traffic&lt;/b&gt;&lt;br&gt;&lt;br&gt;Incoming network flows"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=13;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="75" y="180" width="145" height="85" as="geometry"/>
+        </mxCell>
+
+        <!-- Preprocessing -->
+        <mxCell id="preprocess"
+          value="&lt;b&gt;Preprocessing&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cleaning&lt;br&gt;Flow preparation&lt;br&gt;Normalization"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=12;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="250" y="165" width="155" height="115" as="geometry"/>
+        </mxCell>
+
+        <!-- Feature Reduction -->
+        <mxCell id="feature"
+          value="&lt;b&gt;DDoS Feature Reduction&lt;/b&gt;&lt;br&gt;&lt;br&gt;Select DDoS-relevant features&lt;br&gt;Reduced feature set"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=12;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="435" y="165" width="175" height="115" as="geometry"/>
+        </mxCell>
+
+        <!-- Detection -->
+        <mxCell id="detection"
+          value="&lt;b&gt;DDoS Detection Model&lt;/b&gt;&lt;br&gt;&lt;br&gt;Online classification&lt;br&gt;Normal / DDoS"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=12;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="640" y="165" width="175" height="115" as="geometry"/>
+        </mxCell>
+
+        <!-- Drift Detection -->
+        <mxCell id="drift"
+          value="&lt;b&gt;Concept Drift Detection&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;UME_CDD&lt;/b&gt;&lt;br&gt;Explainable concept/profile change&lt;br&gt;&lt;br&gt;&lt;b&gt;KSWIN&lt;/b&gt;&lt;br&gt;Distribution change detection"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=11;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="845" y="150" width="220" height="145" as="geometry"/>
+        </mxCell>
+
+        <!-- Possible Drift -->
+        <mxCell id="possible"
+          value="&lt;b&gt;Possible Drift&lt;/b&gt;&lt;br&gt;&lt;br&gt;Change detected"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=12;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="865" y="345" width="180" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- Confirmation -->
+        <mxCell id="confirmation"
+          value="&lt;b&gt;Drift Confirmation&lt;/b&gt;&lt;br&gt;&lt;br&gt;Check persistence of detected change"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=11;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="650" y="350" width="175" height="85" as="geometry"/>
+        </mxCell>
+
+        <!-- Decision -->
+        <mxCell id="decision"
+          value="Persistent&lt;br&gt;Drift?"
+          style="rhombus;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="425" y="340" width="155" height="105" as="geometry"/>
+        </mxCell>
+
+        <!-- NO path -->
+        <mxCell id="monitor"
+          value="&lt;b&gt;Continue Monitoring&lt;/b&gt;&lt;br&gt;&lt;br&gt;Ignore temporary fluctuation"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=11;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="230" y="355" width="165" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- YES path -->
+        <mxCell id="adapt"
+          value="&lt;b&gt;Selective Model Adaptation&lt;/b&gt;&lt;br&gt;&lt;br&gt;Adapt model only after confirmed drift"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=11;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="420" y="490" width="200" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Updated Model -->
+        <mxCell id="updated"
+          value="&lt;b&gt;Updated DDoS Model&lt;/b&gt;&lt;br&gt;&lt;br&gt;Return to online detection"
+          style="rounded=1;whiteSpace=wrap;html=1;strokeWidth=2;strokeColor=#000000;fillColor=#ffffff;fontSize=11;align=center;verticalAlign=middle;"
+          vertex="1" parent="1">
+          <mxGeometry x="670" y="490" width="175" height="80" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges -->
+
+        <mxCell id="e1" edge="1" parent="1" source="traffic" target="preprocess"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e2" edge="1" parent="1" source="preprocess" target="feature"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e3" edge="1" parent="1" source="feature" target="detection"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e4" edge="1" parent="1" source="detection" target="drift"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e5" edge="1" parent="1" source="drift" target="possible"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e6" edge="1" parent="1" source="possible" target="confirmation"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="e7" edge="1" parent="1" source="confirmation" target="decision"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- NO -->
+        <mxCell id="e8" value="NO"
+          edge="1" parent="1" source="decision" target="monitor"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;fontStyle=1;fontSize=11;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- YES -->
+        <mxCell id="e9" value="YES"
+          edge="1" parent="1" source="decision" target="adapt"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;fontStyle=1;fontSize=11;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Adaptation -->
+        <mxCell id="e10"
+          edge="1" parent="1" source="adapt" target="updated"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;endArrow=block;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Feedback -->
+        <mxCell id="e11" value="Updated model"
+          edge="1" parent="1" source="updated" target="detection"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;dashed=1;endArrow=block;fontSize=10;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="755" y="610"/>
+              <mxPoint x="620" y="610"/>
+              <mxPoint x="620" y="305"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Monitoring feedback -->
+        <mxCell id="e12" value="Continue online monitoring"
+          edge="1" parent="1" source="monitor" target="detection"
+          style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeWidth=2;dashed=1;endArrow=block;fontSize=10;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="312" y="320"/>
+              <mxPoint x="727" y="320"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

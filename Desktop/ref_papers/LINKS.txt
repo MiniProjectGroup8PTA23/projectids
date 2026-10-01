@@ -1,0 +1,30 @@
+REFERENCE PAPERS — DDoS IDS Literature Survey
+==============================================
+
+1. Drago, Romeo, et al. 2026. CEUR-WS Vol-4198, paper 54 (OPEN ACCESS)
+   File: 01_Drago_et_al_2026_CEUR4198_paper54.pdf
+   URL : https://ceur-ws.org/Vol-4198/paper54.pdf
+
+2. Ramzan, Shoaib, Altaf, Arshad, Iqbal, Kuc Castilla, Ashraf. 2023.
+   "DDoS Attack Detection in Network Traffic Using Deep Learning Algorithm",
+   MDPI Sensors 23(20):8642 (OPEN ACCESS, CC-BY)
+   File: 02_Ramzan_et_al_2023_Sensors_CICDDoS2019_DL.pdf
+   DOI : 10.3390/s23208642  (=> https://www.mdpi.com/1424-8220/23/20/8642)
+   Replaces the IEEE-paywalled Sharafaldin 2019 dataset paper (no OA exists).
+   Dataset (free): https://www.unb.ca/cic/datasets/ddos-2019.html
+
+3. Kayambu, Nicole, et al. NSF Public Access (OPEN ACCESS)
+   File: 03_Kayambu_et_al_NSF_CICDDoS2019.pdf
+   URL : https://par.nsf.gov/servlets/purl/10673026  | https://par.nsf.gov/biblio/10673026
+
+4. Sharma, Amrendra Kumar & Tiwari, Mamta. 2026. "FeDrift...", IJERT 15(06) (OPEN ACCESS)
+   File: 04_Sharma_Tiwari_2026_FeDrift_IJERT.pdf
+   URL : https://www.ijert.org/research/fedrift-feature-level-drift-evolution-analysis-for-adaptive-ddos-detection-in-dynamic-networks-IJERTV15IS060907.pdf
+   Zenodo DOI: 10.5281/zenodo.20795332 (=> https://zenodo.org/records/20795332)
+
+5. Cantone, Marrocco, Bria. 2024. IEEE Access 12:144489-144508 (OPEN ACCESS)
+   File: 05_Cantone_et_al_2024_IEEE_Access.pdf
+   DOI : 10.1109/ACCESS.2024.3472907 (=> https://ieeexplore.ieee.org/document/10704637)
+   arXiv short preprint: https://arxiv.org/abs/2402.10974
+
+Summary: all 5 papers are fully open access and downloaded.

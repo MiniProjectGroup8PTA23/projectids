@@ -1,0 +1,167 @@
+<mxfile host="app.diagrams.net" modified="2026-09-16T18:00:00.000Z" agent="Mozilla/5.0" version="21.0.0" type="device">
+  <diagram id="ddos_dfd1_zero_intersections" name="DFD Level 1 - Completely Unintersected">
+    <mxGraphModel dx="2600" dy="1400" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2600" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="DFD Level 1 — DDoS-Specific Online Intrusion Detection System" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="800" y="20" width="800" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- External Entities -->
+        <mxCell id="e1" value="E1&#xa;NETWORK TRAFFIC&#xa;SOURCE" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="160" height="70" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" value="E2&#xa;SECURITY&#xa;ANALYST" style="shape=rectangle;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=12;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="2200" y="380" width="160" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Top Row Processes -->
+        <mxCell id="p1" value="1.0&#xa;TRAFFIC ACQUISITION&#xa;&amp; PREPROCESSING" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="280" y="85" width="170" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2" value="2.0&#xa;DDoS FEATURE&#xa;SELECTION" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="960" y="85" width="170" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3" value="3.0&#xa;DDoS&#xa;DETECTION" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1650" y="85" width="170" height="100" as="geometry"/>
+        </mxCell>
+
+        <!-- Top Row Data Stores -->
+        <mxCell id="d1" value="D1 | PREPROCESSED TRAFFIC" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontStyle=1;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="610" y="115" width="220" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="d2" value="D2 | SELECTED DDoS FEATURES" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontStyle=1;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1290" y="115" width="230" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Middle Row Processes & Data Stores -->
+        <mxCell id="p4" value="4.0&#xa;CONCEPT DRIFT MONITORING&#xa;(UME_CDD + KSWIN)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1640" y="360" width="190" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="d3" value="D3 | REFERENCE CONCEPT PROFILE" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontStyle=1;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="395" width="250" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="d4" value="D4 | ACTIVE DDoS MODEL" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontStyle=1;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1635" y="235" width="200" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Bottom Row Processes & Data Store -->
+        <mxCell id="p5" value="5.0&#xa;DRIFT&#xa;CONFIRMATION" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="620" width="170" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6" value="6.0&#xa;SELECTIVE MODEL&#xa;ADAPTATION" style="ellipse;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontSize=11;fontStyle=1;align=center;" vertex="1" parent="1">
+          <mxGeometry x="540" y="620" width="170" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="d5" value="D5 | ADAPTATION RECORDS" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;fontStyle=1;fontSize=11;align=center;" vertex="1" parent="1">
+          <mxGeometry x="120" y="650" width="230" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- Connections / Data Flows -->
+        <mxCell id="f1" value="Traffic Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="e1" target="p1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f2" value="Preprocessed Traffic" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p1" target="d1">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f3" value="Traffic Records" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="d1" target="p2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f4" value="Selected Features" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p2" target="d2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f5" value="Feature Vectors" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="d2" target="p3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f6" value="Active Model" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="d4" target="p3">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f7" value="DDoS Alerts &amp; Results" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p3" target="e2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2280" y="135"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f8" value="Traffic Stream" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p3" target="p4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1900" y="135"/>
+              <mxPoint x="1900" y="415"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f9" value="Reference Profile" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="d3" target="p4">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f10" value="Drift Candidates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p4" target="p5">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1735" y="550"/>
+              <mxPoint x="1145" y="550"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f11" value="Drift Status Reports" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p5" target="e2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1145" y="770"/>
+              <mxPoint x="2280" y="770"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="f12" value="Confirmed Drift Signal" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p5" target="p6">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <mxCell id="f13" value="Adaptation Parameters" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="e2" target="p6">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="2280" y="820"/>
+              <mxPoint x="625" y="820"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- CLEAN PATH 1: P6 to D3 (Exits Top-Right of P6) -->
+        <mxCell id="f14" value="Updated Profile Data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p6" target="d3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="650" y="415"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- CLEAN PATH 2: P6 to D4 (Exits Top-Left of P6, Routes Around D5 and D3) -->
+        <mxCell id="f15" value="Updated Model Weights" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p6" target="d4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="580" y="520"/>
+              <mxPoint x="420" y="520"/>
+              <mxPoint x="420" y="255"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- P6 to D5 (Exits Left of P6) -->
+        <mxCell id="f16" value="Adaptation Log" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=10;labelBackgroundColor=#ffffff;" edge="1" parent="1" source="p6" target="d5">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

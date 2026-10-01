@@ -1,0 +1,11 @@
+# Direct dependencies for the DDoS online IDS + dashboard.
+# Verified against Python 3.12.13.
+# The venv at /home/cachyos/venvs/ids has the full 43-package freeze; these are
+# the eight direct imports the project actually makes.
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+river==0.26.1
+streamlit==1.64.0
+plotly==7.1.0

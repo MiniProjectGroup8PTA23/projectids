@@ -1,0 +1,369 @@
+"""Chronological streaming pipeline for online DDoS detection with drift monitoring.
+
+Unlike `run_experiment.OnlineIDSExperiment`, this module preserves temporal order.
+Concept drift is a property of a *sequence*; shuffling the stream before batching
+destroys the very signal the detector exists to find. Here the first
+``warmup_batches`` batches are consumed for initial training and every subsequent
+batch is replayed in arrival order.
+
+Each call to :meth:`StreamRunner.step` consumes one batch and returns a plain dict
+describing detector, drift and adaptation state for that batch, which is exactly
+what the dashboard renders.
+"""
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import numpy as np
+from ids.data.preprocess import get_binary_labels, preprocess
+from ids.drift.detectors import (
+    ADWINDriftDetector,
+    DriftConfirmation,
+    DriftEvaluator,
+    KSWINDriftDetector,
+)
+from ids.models.online_detector import FeatureReducer, OnlineDDoSDetector
+
+
+@dataclass
+class StreamConfig:
+    """Tunables for one streaming run."""
+
+    data_dir: str = 'ids/data'
+    # Rows are taken as a contiguous prefix, never a random sample, so that the
+    # synthetic file's three injected drift phases stay in temporal order.
+    max_rows: int = 10000
+    n_features: int = 20
+    learning_rate: float = 0.01
+    batch_size: int = 250
+    warmup_batches: int = 4
+    # KSWIN consumes one value per *batch* here, so this counts batches. A wide
+    # window cannot fill within a short stream: at win=30 the earliest possible
+    # alarm is batch 30, which is an artifact of window fill rather than drift.
+    # These values put alarms on the injected phase boundaries at batches 12/24.
+    kswin_alpha: float = 0.05
+    kswin_window: int = 12
+    kswin_stat: int = 4
+    # ADWIN delta (used when detector_type='adwin')
+    adwin_delta: float = 0.002
+    persistence: int = 3
+    cooldown: int = 5
+    mode: str = 'proposed'
+
+    # Detector selection: 'kswin' (default) or 'adwin'
+    detector_type: str = 'kswin'
+
+    # Optional: known ground-truth batch indices where concept drift occurs.
+    # When provided, DriftEvaluator computes detection delay and FPR.
+    # For the synthetic dataset the injected boundaries are at roughly
+    # batches 9 and 22 (depends on batch_size / warmup_batches).
+    true_drift_batches: list = field(default_factory=list)
+    # Alarm within this many batches after a true drift point = true positive.
+    drift_tolerance: int = 5
+
+    # Optional directory for caching the FeatureReducer pickle.
+    # Set to None to disable caching.
+    cache_dir: str = None
+
+    @property
+    def label(self) -> str:
+        if self.mode == 'baseline':
+            return 'baseline (adapt on every alarm)'
+        return f'proposed (confirm after {self.persistence})'
+
+
+@dataclass
+class BatchReport:
+    """Per-batch state, appended to :attr:`StreamRunner.history`."""
+
+    batch: int
+    n_samples: int
+    seen: int
+    accuracy: float
+    precision: float
+    recall: float
+    f1: float
+    attack_rate: float
+    mean_ddos_score: float
+    drift_detected: bool
+    drift_features: list
+    profile_distance: float
+    confirmed: bool
+    adapted: bool
+    batch_time: float
+    throughput: float
+    profile: list = field(default_factory=list)
+    # Drift evaluator output (populated only when true_drift_batches is set)
+    detection_delay: int | None = None
+    is_true_positive: bool = False
+    is_false_positive: bool = False
+
+
+class StreamRunner:
+    """Stateful online detector that advances one batch per :meth:`step`.
+
+    The runner is not thread-safe and is intended to be driven from a single
+    consumer, which keeps the dashboard's ``st.session_state`` usage trivial.
+    """
+
+    def __init__(self, config: StreamConfig, load_data: bool = True):
+        self.config = config
+        self.history: list[BatchReport] = []
+        self.baseline_means: np.ndarray | None = None
+        self.baseline_stds: np.ndarray | None = None
+        self.model: OnlineDDoSDetector | None = None
+        self.feature_names: list[str] = []
+        self.selected_features: list[str] = []
+        self.schema_warning: str | None = None
+        self.n_loaded = 0
+        self.n_train = 0
+        self.n_alarms = 0
+        self.n_adaptations = 0
+        self._drift_evaluator: DriftEvaluator | None = None
+
+        if load_data:
+            self._prepare()
+
+    # ------------------------------------------------------------------ setup
+
+    def _prepare(self) -> None:
+        from ids.data.preprocess import load_cic_ddos2019
+        import warnings
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            df = load_cic_ddos2019(self.config.data_dir, sample_frac=1.0,
+                                   max_rows_per_file=self.config.max_rows)
+            for item in caught:
+                if issubclass(item.category, RuntimeWarning):
+                    self.schema_warning = str(item.message)
+
+        if self.config.max_rows and len(df) > self.config.max_rows:
+            df = df.iloc[:self.config.max_rows].reset_index(drop=True)
+
+        X, y_enc, _, le = preprocess(df)
+        y = get_binary_labels(y_enc)
+
+        names = [c for c in df.columns if c != 'Label']
+
+        # ---- Feature reduction (with optional disk cache) ------------------
+        if self.config.cache_dir:
+            cache_path = str(
+                Path(self.config.cache_dir) /
+                f'feature_reducer_n{self.config.n_features}.pkl'
+            )
+            reducer = FeatureReducer.load_or_fit(
+                cache_path, X, y, names,
+                n_features=self.config.n_features,
+            )
+        else:
+            reducer = FeatureReducer(n_features=self.config.n_features)
+            reducer.fit(X, y, names)
+
+        X = reducer.fit_transform(X, y, names) if not self.config.cache_dir \
+            else reducer.transform(X)
+        self.feature_names = names
+        self.selected_features = list(reducer.selected_names)
+
+        # Chronological split: warmup prefix trains, the tail streams in order.
+        cut = self.config.warmup_batches * self.config.batch_size
+        if cut >= len(X):
+            raise ValueError(
+                f'warmup_batches={self.config.warmup_batches} x '
+                f'batch_size={self.config.batch_size} = {cut} needs to be '
+                f'< {len(X)} loaded rows; lower batch_size or warmup_batches, '
+                f'or raise max_rows')
+
+        X_train, y_train = X[:cut], y[:cut]
+        self.X_stream, self.y_stream = X[cut:], y[cut:]
+        self.n_loaded = len(X)
+        self.n_train = cut
+        self.n_batches = len(self.X_stream) // self.config.batch_size
+
+        self.baseline_means = X_train.mean(axis=0)
+        self.baseline_stds = X_train.std(axis=0) + 1e-8
+
+        self.model = OnlineDDoSDetector(
+            n_features=self.config.n_features,
+            learning_rate=self.config.learning_rate)
+        self.model.learn_batch(X_train, y_train)
+
+        # ---- Drift detector selection --------------------------------------
+        if self.config.detector_type == 'adwin':
+            self.drift_detector = ADWINDriftDetector(
+                delta=self.config.adwin_delta,
+                n_features=self.config.n_features)
+        else:
+            self.drift_detector = KSWINDriftDetector(
+                n_features=self.config.n_features,
+                alpha=self.config.kswin_alpha,
+                window_size=self.config.kswin_window,
+                stat_size=self.config.kswin_stat)
+
+        self.confirmer = DriftConfirmation(
+            persistence_threshold=1 if self.config.mode == 'baseline'
+            else self.config.persistence,
+            cooldown_batches=0 if self.config.mode == 'baseline'
+            else self.config.cooldown)
+
+        # ---- Drift evaluator (optional ground truth) -----------------------
+        if self.config.true_drift_batches:
+            self._drift_evaluator = DriftEvaluator(
+                true_drift_batches=self.config.true_drift_batches,
+                tolerance=self.config.drift_tolerance,
+            )
+
+    # ------------------------------------------------------------- drift logic
+
+    def _profile(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
+        """UME_CDD-style importance profile from the warmup baseline.
+
+        Combines how far each feature's mean has moved away from the baseline in
+        baseline standard deviations with how strongly it currently separates the
+        classes, then normalizes to sum to one.
+        """
+        shifts = (np.abs(X.mean(axis=0) - self.baseline_means)
+                  / self.baseline_stds)
+        for j in range(X.shape[1]):
+            if X[:, j].std() > 0:
+                shifts[j] += abs(np.corrcoef(X[:, j], y)[0, 1])
+        total = shifts.sum()
+        return shifts / total if total > 0 else np.full(X.shape[1], 1 / X.shape[1])
+
+    # ------------------------------------------------------------------- step
+
+    def step(self) -> BatchReport:
+        """Consume the next batch and return its report."""
+        idx = len(self.history)
+        if idx >= self.n_batches:
+            raise StopIteration('stream exhausted')
+
+        cfg = self.config
+        start = idx * cfg.batch_size
+        end = start + cfg.batch_size
+        X_batch, y_batch = self.X_stream[start:end], self.y_stream[start:end]
+
+        t0 = time.perf_counter()
+        preds = np.array([self.model.predict_one(x) for x in X_batch])
+        scores = np.array([self.model.predict_proba_one(x).get(1, 0.0)
+                           for x in X_batch])
+
+        profile = self._profile(X_batch, y_batch)
+        drift = self.drift_detector.update(profile)
+        alarmed = drift['drift_detected']
+        distance = drift['profile_distance']
+        confirmed = self.confirmer.update(alarmed)
+
+        adapted = False
+        if confirmed:
+            # Selective adaptation: only on persistent change.
+            self.model.reset()
+            self.model.learn_batch(X_batch, y_batch)
+            adapted = True
+            self.n_adaptations += 1
+        else:
+            self.model.learn_batch(X_batch, y_batch)
+
+        if alarmed:
+            self.n_alarms += 1
+
+        # ---- Drift evaluation against ground truth -------------------------
+        detection_delay = None
+        is_tp = False
+        is_fp = False
+        if self._drift_evaluator is not None:
+            ev = self._drift_evaluator.update(idx, alarmed)
+            detection_delay = ev['delay']
+            is_tp = ev['tp']
+            is_fp = ev['fp']
+
+        # ---- Classification metrics ----------------------------------------
+        tp = int(((preds == 1) & (y_batch == 1)).sum())
+        fp = int(((preds == 1) & (y_batch == 0)).sum())
+        fn = int(((preds == 0) & (y_batch == 1)).sum())
+        precision = tp / (tp + fp) if (tp + fp) else 0.0
+        recall = tp / (tp + fn) if (tp + fn) else 0.0
+        f1 = (2 * precision * recall / (precision + recall)
+              if (precision + recall) else 0.0)
+
+        elapsed = time.perf_counter() - t0
+        report = BatchReport(
+            batch=idx,
+            n_samples=len(y_batch),
+            seen=self.n_train + (idx + 1) * cfg.batch_size,
+            accuracy=float((preds == y_batch).mean()),
+            precision=precision,
+            recall=recall,
+            f1=f1,
+            attack_rate=float(y_batch.mean()),
+            mean_ddos_score=float(scores[y_batch == 1].mean())
+            if (y_batch == 1).any() else 0.0,
+            drift_detected=alarmed,
+            drift_features=list(drift['drift_features']),
+            profile_distance=distance,
+            confirmed=confirmed,
+            adapted=adapted,
+            batch_time=elapsed,
+            throughput=len(y_batch) / elapsed if elapsed > 0 else 0.0,
+            profile=profile.tolist(),
+            detection_delay=detection_delay,
+            is_true_positive=is_tp,
+            is_false_positive=is_fp,
+        )
+        self.history.append(report)
+        return report
+
+    def run_to_end(self, max_batches: int | None = None) -> list[BatchReport]:
+        """Drain the stream, optionally stopping early."""
+        out = []
+        limit = self.n_batches if max_batches is None else min(max_batches,
+                                                               self.n_batches)
+        for _ in range(limit):
+            out.append(self.step())
+        return out
+
+    @property
+    def done(self) -> bool:
+        return len(self.history) >= self.n_batches
+
+    def save_checkpoint(self, path: str) -> None:
+        """Save the current model state to disk so a run can be resumed."""
+        self.model.save(path)
+        print(f'Checkpoint saved to {path}')
+
+    def load_checkpoint(self, path: str) -> None:
+        """Replace the current model with a previously saved checkpoint."""
+        self.model = OnlineDDoSDetector.load(path)
+        print(f'Checkpoint loaded from {path}')
+
+    def summary(self) -> dict:
+        if not self.history:
+            return {}
+        acc = np.mean([r.accuracy for r in self.history])
+        f1 = np.mean([r.f1 for r in self.history])
+        recalls = [r.recall for r in self.history]
+        pre = [r.precision for r in self.history]
+        late = self.history[len(self.history) // 2:]
+        out = {
+            'mode': self.config.mode,
+            'detector_type': self.config.detector_type,
+            'batches': len(self.history),
+            'mean_accuracy': float(acc),
+            'mean_f1': float(f1),
+            'mean_precision': float(np.mean(pre)),
+            'mean_recall': float(np.mean(recalls)),
+            'accuracy_second_half': float(np.mean([r.accuracy for r in late])),
+            'n_drift_alarms': self.n_alarms,
+            'n_adaptations': self.n_adaptations,
+            'adaptation_reduction': 1.0 - (self.n_adaptations /
+                                           max(self.n_alarms, 1)),
+            'mean_batch_ms': float(np.mean([r.batch_time for r in self.history]) * 1000),
+            'mean_throughput': float(np.mean([r.throughput for r in self.history])),
+            'features_used': self.config.n_features,
+        }
+        # Include drift quality metrics if ground truth was provided
+        if self._drift_evaluator is not None:
+            out['drift_quality'] = self._drift_evaluator.summary()
+        return out

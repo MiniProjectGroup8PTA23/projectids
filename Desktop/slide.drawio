@@ -1,0 +1,114 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Reference Paper">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10"
+      guides="1" tooltips="1" connect="1" arrows="1" fold="1"
+      page="1" pageScale="1" pageWidth="1400" pageHeight="900"
+      math="0" shadow="0">
+
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- ========================= -->
+        <!-- TITLE -->
+        <!-- ========================= -->
+
+        <mxCell id="title"
+          value="REFERENCE PAPER"
+          style="text;html=1;strokeColor=none;fillColor=none;
+                 align=center;verticalAlign=middle;
+                 fontStyle=1;fontSize=26;"
+          vertex="1" parent="1">
+          <mxGeometry x="400" y="30" width="600" height="50" as="geometry"/>
+        </mxCell>
+
+
+        <!-- ========================= -->
+        <!-- PAPER DETAILS -->
+        <!-- ========================= -->
+
+        <mxCell id="paperDetails"
+          value="&lt;b&gt;Title:&lt;/b&gt; Online Framework for Intrusion Detection Systems with Explainable Concept Drift Detection and Adaptation Phases&lt;br&gt;&lt;br&gt;
+                 &lt;b&gt;Authors:&lt;/b&gt; Salvatore Drago et al."
+          style="rounded=1;whiteSpace=wrap;html=1;
+                 strokeWidth=2;fontSize=15;
+                 align=left;verticalAlign=middle;
+                 spacingLeft=20;spacingRight=20;
+                 spacingTop=12;spacingBottom=12;"
+          vertex="1" parent="1">
+          <mxGeometry x="140" y="110" width="1120" height="120" as="geometry"/>
+        </mxCell>
+
+
+        <!-- ========================= -->
+        <!-- KEY POINTS HEADING -->
+        <!-- ========================= -->
+
+        <mxCell id="keyHeading"
+          value="KEY POINTS FROM THE REFERENCE PAPER"
+          style="text;html=1;strokeColor=none;fillColor=none;
+                 align=left;verticalAlign=middle;
+                 fontStyle=1;fontSize=19;"
+          vertex="1" parent="1">
+          <mxGeometry x="140" y="270" width="650" height="40" as="geometry"/>
+        </mxCell>
+
+
+        <!-- ========================= -->
+        <!-- KEY POINTS -->
+        <!-- ========================= -->
+
+        <mxCell id="keyPoints"
+          value="• Proposes an online Intrusion Detection System (IDS) capable of handling changing network traffic.&lt;br&gt;&lt;br&gt;
+                 • Uses an adaptive machine learning model for continuous intrusion detection.&lt;br&gt;&lt;br&gt;
+                 • Introduces UME_CDD for explainable concept drift detection.&lt;br&gt;&lt;br&gt;
+                 • Uses feature importance to explain how the traffic concept has changed.&lt;br&gt;&lt;br&gt;
+                 • Uses KSWIN to identify distributional changes in the incoming data stream.&lt;br&gt;&lt;br&gt;
+                 • Performs model adaptation after a detected concept drift.&lt;br&gt;&lt;br&gt;
+                 • Aims to reduce unnecessary labeling and maintain detection performance under changing traffic."
+          style="rounded=1;whiteSpace=wrap;html=1;
+                 strokeWidth=2;fontSize=14;
+                 align=left;verticalAlign=top;
+                 spacingLeft=25;spacingRight=25;
+                 spacingTop=20;spacingBottom=20;"
+          vertex="1" parent="1">
+          <mxGeometry x="140" y="320" width="1120" height="330" as="geometry"/>
+        </mxCell>
+
+
+        <!-- ========================= -->
+        <!-- OUR EXTENSION HEADING -->
+        <!-- ========================= -->
+
+        <mxCell id="extensionHeading"
+          value="OUR PROJECT EXTENSION"
+          style="text;html=1;strokeColor=none;fillColor=none;
+                 align=left;verticalAlign=middle;
+                 fontStyle=1;fontSize=19;"
+          vertex="1" parent="1">
+          <mxGeometry x="140" y="690" width="500" height="40" as="geometry"/>
+        </mxCell>
+
+
+        <!-- ========================= -->
+        <!-- OUR EXTENSION POINTS -->
+        <!-- ========================= -->
+
+        <mxCell id="extensionPoints"
+          value="• Specializes the IDS specifically for DDoS attack detection.&lt;br&gt;&lt;br&gt;
+                 • Reduces the feature set to focus on DDoS-relevant traffic characteristics.&lt;br&gt;&lt;br&gt;
+                 • Adds a drift-confirmation stage to avoid unnecessary model adaptation.&lt;br&gt;&lt;br&gt;
+                 • Evaluates the approach across multiple DDoS datasets to study generalization."
+          style="rounded=1;whiteSpace=wrap;html=1;
+                 strokeWidth=2;fontSize=14;
+                 align=left;verticalAlign=top;
+                 spacingLeft=25;spacingRight=25;
+                 spacingTop=18;spacingBottom=18;"
+          vertex="1" parent="1">
+          <mxGeometry x="140" y="740" width="1120" height="120" as="geometry"/>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

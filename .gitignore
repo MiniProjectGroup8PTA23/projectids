@@ -1,0 +1,55 @@
+# ── Python ────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+
+# ── Virtual environments ───────────────────────────────────────────────────
+.venv/
+venv/
+env/
+.env
+
+# ── Jupyter ───────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Dataset files (too large for git — download separately) ───────────────
+ids/data/real_csv/
+ids/data/*.csv
+ids/data/*.parquet
+ids/data/.cache/
+
+# Synthetic data is small enough to keep
+!ids/data/synthetic_ddos.csv
+
+# Zip archives
+*.zip
+
+# ── Model checkpoints & caches ────────────────────────────────────────────
+*.pkl
+*.pickle
+.cache/
+ids/data/.cache/
+
+# ── OS / editor ───────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Streamlit ─────────────────────────────────────────────────────────────
+.streamlit/secrets.toml
+
+# ── Results (optional — uncomment to exclude) ─────────────────────────────
+# results/
+# *.json

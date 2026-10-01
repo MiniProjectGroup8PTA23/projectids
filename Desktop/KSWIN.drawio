@@ -1,0 +1,76 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="KSWIN Layered Drift Detection" id="vMA5J8EBI5tlRSXDvbpS">
+    <mxGraphModel dx="1431" dy="890" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="cSascvqhPyhKPpjYXL5R-1" parent="1" style="text;html=1;strokeColor=none;fillColor=none;                  align=center;verticalAlign=middle;                  fontSize=20;fontStyle=1;fontColor=#000000;" value="KSWIN-Based Concept Drift Detection with Drift Confirmation" vertex="1">
+          <mxGeometry height="40" width="800" x="300" y="25" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="INCOMING&#xa;NETWORK TRAFFIC" vertex="1">
+          <mxGeometry height="80" width="220" x="60" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="TRAFFIC&#xa;FEATURES" vertex="1">
+          <mxGeometry height="80" width="220" x="400" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="UME_CDD&#xa;CONCEPT PROFILE" vertex="1">
+          <mxGeometry height="80" width="220" x="750" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=13;fontStyle=1;                  fontColor=#000000;" value="KSWIN&#xa;DISTRIBUTION CHANGE" vertex="1">
+          <mxGeometry height="80" width="220" x="80" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="DRIFT&#xa;SIGNAL" vertex="1">
+          <mxGeometry height="80" width="220" x="410" y="375" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="DRIFT&#xa;CONFIRMATION" vertex="1">
+          <mxGeometry height="80" width="220" x="750" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-8" parent="1" style="rhombus;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=13;fontStyle=1;                  fontColor=#000000;" value="Persistent&#xa;Drift?" vertex="1">
+          <mxGeometry height="110" width="180" x="770" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=14;fontStyle=1;                  fontColor=#000000;" value="CONTINUE&#xa;MONITORING" vertex="1">
+          <mxGeometry height="80" width="220" x="130" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-25" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-10" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=13;fontStyle=1;                  fontColor=#000000;" value="SELECTIVE MODEL&#xa;ADAPTATION" vertex="1">
+          <mxGeometry height="80" width="220" x="870" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-11" parent="1" style="rounded=1;whiteSpace=wrap;html=1;                  fillColor=#ffffff;strokeColor=#000000;                  strokeWidth=2;fontSize=13;fontStyle=1;                  fontColor=#000000;" value="UPDATED DDoS&#xa;DETECTION MODEL" vertex="1">
+          <mxGeometry height="80" width="220" x="480" y="660" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-12" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  endArrow=block;exitX=1;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0;entryY=0.5;                  entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-13" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  endArrow=block;exitX=1;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0;entryY=0.5;                  entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-15" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  fontSize=11;fontColor=#000000;                  endArrow=block;exitX=1;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0;entryY=0.75;                  entryDx=0;entryDy=0;exitDx=0;entryDx=0;" target="cSascvqhPyhKPpjYXL5R-7" value="Possible Change">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-16" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  fontSize=11;fontColor=#000000;                  endArrow=block;exitX=1;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0;entryY=0.5;                  entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-6" value="Distribution Test">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-17" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  fontSize=11;fontColor=#000000;                  endArrow=block;                  exitDx=0;entryX=0.5;entryY=0;                  entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="cSascvqhPyhKPpjYXL5R-5" value="Traffic Distribution">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="860" y="280" />
+              <mxPoint x="190" y="280" />
+            </Array>
+            <mxPoint x="860" y="230" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-18" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  endArrow=block;exitX=0.5;exitY=1;                  exitDx=0;exitDy=0;entryX=0.5;entryY=0;                  entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-19" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  fontSize=12;fontStyle=1;fontColor=#000000;                  endArrow=block;exitX=0;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0.5;entryY=0;                  entryDx=0;entryDy=0;" target="cSascvqhPyhKPpjYXL5R-9" value="NO">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cSascvqhPyhKPpjYXL5R-20" edge="1" parent="1" source="cSascvqhPyhKPpjYXL5R-8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;                  orthogonalLoop=1;jettySize=auto;html=1;                  strokeColor=#000000;strokeWidth=2;                  fontSize=12;fontStyle=1;fontColor=#000000;                  endArrow=block;exitX=1;exitY=0.5;                  exitDx=0;exitDy=0;entryX=0.5;entryY=0;                  entryDx=0;entryDy=0;entryDx=0;" target="cSascvqhPyhKPpjYXL5R-10" value="YES">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

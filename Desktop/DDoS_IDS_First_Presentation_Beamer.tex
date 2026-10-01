@@ -1,0 +1,428 @@
+\documentclass[12pt,aspectratio=169]{beamer}
+
+% ---------- packages ----------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{colortbl}
+\usepackage{pifont}
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+
+% ---------- palette ----------
+\definecolor{ink}{RGB}{23,32,46}
+\definecolor{accent}{RGB}{20,84,174}
+\definecolor{accentdeep}{RGB}{14,58,120}
+\definecolor{card}{RGB}{243,246,251}
+\definecolor{hair}{RGB}{214,222,232}
+\definecolor{graytext}{RGB}{112,118,130}
+\definecolor{ok}{RGB}{18,110,84}
+\definecolor{warn}{RGB}{183,90,28}
+
+\setbeamercolor{normal text}{fg=ink,bg=white}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+
+% ---------- base styling ----------
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{title}{size=\LARGE,series=\bfseries}
+\setbeamertemplate{navigation symbols}{}
+\setlength{\leftmargini}{0.9em}
+
+% frametitle: keep Beamer's default layout, add thin accent rule below
+\addtobeamertemplate{frametitle}{}{%
+  \vspace{3pt}%
+  {\color{accent}\rule{\textwidth}{0.7pt}}%
+}
+
+% minimal footer: page number only, bottom-right
+\setbeamertemplate{footline}{%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=2.5ex,dp=1ex,right]{footline}%
+      {\footnotesize\color{graytext}\insertframenumber}%
+      \hspace{3.5mm}
+    \end{beamercolorbox}%
+  }%
+}
+
+% ---------- cards ----------
+\newtcolorbox{card}[1][]{%
+  enhanced, colback=card, colframe=card, boxrule=0pt,
+  leftrule=2.5pt, right=8pt, left=8pt, top=7pt, bottom=7pt,
+  arc=2pt, outer arc=2pt, before skip=7pt, after skip=7pt,
+  colbacktitle=card, coltitle=ink, fonttitle=\small\bfseries,
+  #1}
+
+% ---------- survey / comparison tables ----------
+\newcommand{\headrow}[1]{\cellcolor{accent}\textcolor{white}{\bfseries #1}}
+\newcommand{\rcell}[1]{\raggedright\arraybackslash #1}
+\setlength{\tabcolsep}{4pt}
+\newcommand{\surveynum}[1]{\centering\arraybackslash #1}
+
+\newcommand{\agendaitem}[1]{\textbf{\textcolor{accent}{#1}}}
+
+\begin{document}
+
+%============================================================
+% 1. TITLE
+%============================================================
+\begin{frame}[plain]
+  \vspace*{\fill}
+  \begin{center}
+    {\footnotesize\color{graytext}\MakeUppercase{First Project Presentation}}\\[2pt]
+    {\footnotesize\color{graytext}\MakeUppercase{Network Security}}\\[12pt]
+    {\Large\bfseries Efficient DDoS-Specific Online Intrusion Detection\\[3pt]
+      with \textcolor{accent}{Explainable} Concept Drift Adaptation}\\[16pt]
+    {\small\bfseries GROUP NUMBER : 4}\\[6pt]
+    {\color{hair}\rule{0.38\textwidth}{0.7pt}}\\[18pt]
+    \begin{columns}[T]
+      \begin{column}{0.44\textwidth}
+        {\footnotesize\bfseries SUBMITTED BY}\\[6pt]
+        {\footnotesize
+          Abhinandh Biju Mathew \quad [PTA23CC002]\\[2pt]
+          Amrutha Sivani T.B \quad [PTA23CC015]\\[2pt]
+          Kartik Anil \quad [PTA23CC036]\\[2pt]
+          Sidharth Dileep \quad [PTA23CC054]}
+      \end{column}
+      \begin{column}{0.44\textwidth}
+        {\footnotesize\bfseries GUIDED BY}\\[6pt]
+        {\footnotesize
+          Mr.~Jaik Alex \quad (Guide)\\[2pt]
+          Mr.~Rohan Chacko Thomas \quad (Mentor)}
+      \end{column}
+    \end{columns}
+    \vspace{8pt}
+    {\footnotesize\color{graytext}College of Engineering Kallooppara}
+  \end{center}
+  \vspace*{\fill}
+\end{frame}
+
+%============================================================
+% 2. AGENDA
+%============================================================
+\begin{frame}{Agenda}
+  \centering
+  {\small
+  \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+    \agendaitem{1.}~Abstract
+      & \agendaitem{2.}~Introduction
+      & \agendaitem{3.}~Literature Survey \\[7pt]
+    \agendaitem{4.}~Problem Definition
+      & \agendaitem{5.}~Proposed Solution
+      & \agendaitem{6.}~Architectural Diagram \\[7pt]
+    \agendaitem{7.}~Data Flow Diagram
+      & \agendaitem{8.}~Entity Relationship Diagram
+      & \agendaitem{9.}~Gantt Chart \\[7pt]
+    \agendaitem{10.}~System Design
+      & \agendaitem{11.}~Conclusion
+      & \agendaitem{12.}~Reference
+  \end{tabular}}
+\end{frame}
+
+%============================================================
+% 3. ABSTRACT
+%============================================================
+\begin{frame}{Abstract}
+  \begin{itemize}
+    \item DDoS attacks remain a major threat to networks, and machine-learning
+      based intrusion detection is widely used --- but these models degrade in
+      live traffic because network data is \emph{non-stationary} (concept drift).
+    \item Most drift-aware online IDS frameworks are generic, operate on the
+      full feature space, adapt on every detected fluctuation, and are
+      validated in a single environment.
+    \item This project specialises the reference explainable concept-drift
+      framework (\textbf{UME\_CDD} + \textbf{KSWIN}) for DDoS detection.
+    \item Detection is focused on DDoS traffic, the feature set is reduced,
+      and adaptation is triggered only after a persistent change is confirmed.
+    \item Expected outcome: DDoS detection accuracy close to the reference
+      framework with measurably lower feature count, compute and adaptation
+      frequency, plus clearer evidence of cross-dataset generalisation.
+  \end{itemize}
+\end{frame}
+
+%============================================================
+% 4. INTRODUCTION
+%============================================================
+\begin{frame}{Introduction}
+  \begin{itemize}
+    \item DDoS attacks overload target systems and network resources; traffic
+      volume and attack patterns change rapidly over time.
+    \item A static model trained on one distribution loses accuracy as attack
+      types, rates and packet characteristics evolve.
+    \item Online detectors must therefore monitor streams continuously and
+      detect when the underlying distribution has changed (concept drift).
+    \item The reference framework (Drago \emph{et al.}, 2026) provides
+      explainable drift detection (UME\_CDD) and drift decisions (KSWIN) with
+      selective adaptation at roughly \textbf{5.4\% labeling cost}.
+    \item This project builds on that framework to deliver an efficient,
+      DDoS-specific, explainable and generalisable online intrusion detection
+      system.
+  \end{itemize}
+\end{frame}
+
+%============================================================
+% 5-6. LITERATURE SURVEY
+%============================================================
+\begin{frame}{Literature Survey}
+  {\footnotesize\renewcommand{\arraystretch}{0.85}
+  \begin{tabular}{@{}>{\rcell}p{1.1cm}>{\rcell}p{4.2cm}>{\rcell}p{3.0cm}>{\centering\arraybackslash}p{1.3cm}>{\rcell}p{3.2cm}@{}}
+    \headrow{SL\_NO} & \headrow{PAPER TITLE} & \headrow{AUTHORS}
+      & \headrow{YEAR} & \headrow{KEY POINT} \\[2pt]
+    \hline
+    1 &
+      Online Framework for Intrusion Detection Systems with Explainable
+      Concept Drift Detection and Adaptation Phases &
+      S.~Drago, M.~Lorusso, P.~Ferraro, A.~De~Paola, G.~Lo~Re &
+      2026 &
+      UME\_CDD + KSWIN give explainable drift detection and selective
+      adaptation at 5.4\% labeling cost \\
+    \hline
+    2 &
+      DDoS Attack Detection in Network Traffic Using Deep Learning Algorithm &
+      M.~Ramzan, M.~Shoaib, A.~Altaf, S.~Arshad, F.~Iqbal, \'A.~Kuc~Castilla,
+      I.~Ashraf &
+      2023 &
+      RNN/LSTM/GRU near 99\%; top-20 features transfer to
+      CIC-IDS2017 (96/97/98\%) \\
+    \hline
+    3 &
+      Performance Comparison of Feature Selection Methods for Machine Learning
+      Models on DDoS Attack Dataset &
+      N.~Kayambu, S.~Kumar &
+      2025 &
+      5 features: 48\% less train, 75\% less test time,
+      96\%+ accuracy maintained \\
+    \hline
+  \end{tabular}}
+\end{frame}
+
+\begin{frame}{Literature Survey (continued)}
+  {\footnotesize\renewcommand{\arraystretch}{0.85}
+  \begin{tabular}{@{}>{\rcell}p{1.1cm}>{\rcell}p{4.2cm}>{\rcell}p{3.0cm}>{\centering\arraybackslash}p{1.3cm}>{\rcell}p{3.2cm}@{}}
+    \headrow{SL\_NO} & \headrow{PAPER TITLE} & \headrow{AUTHORS}
+      & \headrow{YEAR} & \headrow{KEY POINT} \\[2pt]
+    \hline
+    4 &
+      FeDrift: Feature-Level Drift Evolution Analysis for Adaptive DDoS
+      Detection in Dynamic Networks &
+      A.~K.~Sharma, M.~Tiwari &
+      2026 &
+      Feature-level drift evolution; 30 to 2 adaptations
+      (93.33\% fewer); packet-accuracy 99.71\% \\
+    \hline
+    5 &
+      Machine Learning in Network Intrusion Detection: A Cross-Dataset
+      Generalization Study &
+      M.~Cantone, C.~Marrocco, A.~Bria &
+      2024 &
+      Cross-dataset MCC 94.63\% vs 29.35\%; 5 features or fewer improve transfer \\
+    \hline
+  \end{tabular}}
+  \vspace{6pt}
+  {\footnotesize\color{graytext}
+  Together these papers define the four building blocks of this project:
+  an explainable drift-adaptive baseline, a DDoS benchmark, feature reduction,
+  and cross-dataset validation.}
+\end{frame}
+
+%============================================================
+% 7. PROBLEM DEFINITION
+%============================================================
+\begin{frame}{Problem Definition}
+  \begin{enumerate}
+    \item \textbf{Static models erode.} DDoS traffic shifts in rate, protocol
+      and packet characteristics; a detector trained once loses performance
+      over time.
+    \item \textbf{Generic scope.} General-purpose IDSs are not tuned for the
+      characteristics of DDoS traffic and waste capacity on irrelevant
+      features.
+    \item \textbf{Unnecessary adaptation.} Reacting to every transient
+      fluctuation spends compute and labelling budget on noise instead of
+      persistent change.
+    \item \textbf{Unknown generalisation.} Validation on a single dataset does
+      not show robustness against other DDoS distributions.
+  \end{enumerate}
+\end{frame}
+
+%============================================================
+% 8. PROPOSED SOLUTION
+%============================================================
+\begin{frame}{Proposed Solution}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{card}[colframe=hair]
+        {\small\bfseries Without the project}\\[4pt]
+        \begin{itemize}\footnotesize
+          \item[\textcolor{warn}{\ding{55}}] Generic network IDS, full feature space
+          \item[\textcolor{warn}{\ding{55}}] Adapts on every detected change
+          \item[\textcolor{warn}{\ding{55}}] Drift reported without feature-level
+            explanation
+          \item[\textcolor{warn}{\ding{55}}] Single-dataset validation
+        \end{itemize}
+      \end{card}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{card}[colframe=accent]
+        {\small\bfseries With the project}\\[4pt]
+        \begin{itemize}\footnotesize
+          \item[\textcolor{ok}{\ding{51}}] DDoS-specialised detection model
+          \item[\textcolor{ok}{\ding{51}}] Reduced, DDoS-relevant feature subset
+          \item[\textcolor{ok}{\ding{51}}] Confirmation before adaptation
+            (UME\_CDD + KSWIN)
+          \item[\textcolor{ok}{\ding{51}}] Same- and cross-dataset evaluation
+        \end{itemize}
+      \end{card}
+    \end{column}
+  \end{columns}
+  \begin{center}\vspace{8pt}
+    {\footnotesize\color{graytext}UME\_CDD produces the drift signal and the
+    explanation; KSWIN makes the drift decision.}
+  \end{center}
+\end{frame}
+
+%============================================================
+% 9. ARCHITECTURAL DIAGRAM
+%============================================================
+\begin{frame}{Architectural Diagram}
+  \centering
+  \includegraphics[width=0.94\textwidth,keepaspectratio]{img/image1.png}
+\end{frame}
+
+%============================================================
+% 10. DATA FLOW DIAGRAM
+%============================================================
+\begin{frame}{Data Flow Diagram --- Level 0}
+  \centering
+  \includegraphics[width=0.90\textwidth,keepaspectratio]{img/image2.png}
+\end{frame}
+
+\begin{frame}{Data Flow Diagram --- Level 1}
+  \centering
+  \includegraphics[width=0.90\textwidth,keepaspectratio]{img/image3.png}
+\end{frame}
+
+%============================================================
+% 11. ENTITY RELATIONSHIP DIAGRAM
+%============================================================
+\begin{frame}{Entity Relationship Diagram}
+  \centering
+  \includegraphics[height=0.80\textheight,keepaspectratio]{img/image4.png}
+\end{frame}
+
+%============================================================
+% 12. GANTT CHART
+%============================================================
+\begin{frame}[fragile]{Gantt Chart}
+  \centering
+  \begin{tikzpicture}[x=0.52cm,y=0.62cm]
+    % grid --- 16 week columns, 8 task rows
+    \foreach \i in {1,...,16}{%
+      \draw[hair] (\i*0.52,0) -- (\i*0.52,8*1.12);}
+    \foreach \j in {0,...,8}{%
+      \draw[hair] (0.3,\j*1.12) -- (17*0.52,\j*1.12);}
+    % week number labels
+    \foreach \i in {1,...,16}{%
+      \node[font=\tiny\bfseries,color=graytext,anchor=south] at (\i*0.52-0.26,-0.08) {\i};}
+    % tasks: {row}{start week}{weeks}{label}
+    \newcommand{\task}[4]{%
+      \pgfmathsetmacro{\ty}{#1*1.12+0.28}
+      \pgfmathsetmacro{\bx}{#2*0.52}
+      \pgfmathsetmacro{\bw}{#3*0.52}
+      \draw[fill=accent,rounded corners=1.5pt,draw=none] (\bx,\ty) rectangle (\bx+\bw,\ty+0.55);
+      \node[font=\footnotesize,anchor=east] at (0.3,\ty+0.27) {#4};}
+    \task{0}{1}{2}{Literature / reference analysis}
+    \task{1}{3}{2}{Dataset preparation}
+    \task{2}{5}{2}{Feature reduction}
+    \task{3}{7}{2}{DDoS model development}
+    \task{4}{9}{2}{KSWIN + confirmation}
+    \task{5}{11}{2}{System integration}
+    \task{6}{13}{2}{Testing \& evaluation}
+    \task{7}{15}{2}{Documentation / final presentation}
+  \end{tikzpicture}
+\end{frame}
+
+%============================================================
+% 13. SYSTEM DESIGN
+%============================================================
+\begin{frame}{System Design}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \begin{card}[colframe=accent]
+        {\small\bfseries HARDWARE REQUIREMENTS}\\[3pt]
+        {\footnotesize
+          Multi-core CPU (4+ cores) \\[2pt]
+          8--16 GB RAM \\[2pt]
+          SSD storage (50+ GB for datasets) \\[2pt]
+          Optional GPU for parallel experiments}
+      \end{card}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \begin{card}[colframe=accent]
+        {\small\bfseries SOFTWARE REQUIREMENTS}\\[3pt]
+        {\footnotesize
+          Python 3.10+ (core implementation) \\[2pt]
+          scikit-learn --- models \& feature selection \\[2pt]
+          river --- online estimators \& KSWIN drift detection \\[2pt]
+          NumPy / pandas --- stream processing \\[2pt]
+          Matplotlib --- drift and feature plots}
+      \end{card}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%============================================================
+% 14. CONCLUSION
+%============================================================
+\begin{frame}{Conclusion}
+  \begin{itemize}
+    \item This project provides an online, explainable, concept-drift-aware
+      DDoS detection framework built on the reference framework.
+    \item It addresses four gaps: DDoS specialisation, feature reduction,
+      confirm-before-adapt, and multi-dataset validation.
+    \item UME\_CDD keeps the drift signal and explanation; KSWIN makes the
+      drift decision; adaptation occurs only on confirmed persistent change.
+    \item Expected outcome: detection accuracy close to the reference
+      framework with a lower feature count, lower compute and lower adaptation
+      frequency.
+    \item Overall, the approach aims to make DDoS intrusion detection lighter,
+      more transparent, and more robust across environments.
+  \end{itemize}
+\end{frame}
+
+%============================================================
+% 15. REFERENCE
+%============================================================
+\begin{frame}{Reference}
+  {\fontsize{7.9}{9.4}\selectfont
+  \setlength{\itemsep}{0pt}
+  \setlength{\parsep}{0pt}
+  \setlength{\parskip}{0pt}
+  \begin{enumerate}
+    \item S.~Drago, M.~Lorusso, P.~Ferraro, A.~De~Paola and G.~Lo~Re ---
+      Online Framework for Intrusion Detection Systems with Explainable
+      Concept Drift Detection and Adaptation Phases, ITASEC \& SERICS 2026.
+    \item M.~Ramzan, M.~Shoaib, A.~Altaf, S.~Arshad, F.~Iqbal, \'A.~Kuc~Castilla
+      and I.~Ashraf --- DDoS Attack Detection in Network Traffic Using Deep
+      Learning Algorithm, \emph{Sensors} 23(20):8642, 2023.
+    \item N.~Kayambu and S.~Kumar --- Performance Comparison of Feature
+      Selection Methods for Machine Learning Models on DDoS Attack Dataset,
+      IEEE World AI IoT Congress (AIIoT), 2025.
+    \item A.~K.~Sharma and M.~Tiwari --- FeDrift: Feature-Level Drift Evolution
+      Analysis for Adaptive DDoS Detection in Dynamic Networks, 2026.
+    \item M.~Cantone, C.~Marrocco and A.~Bria --- Machine Learning in Network
+      Intrusion Detection: A Cross-Dataset Generalization Study,
+      \emph{IEEE Access} 12:144489--144508, 2024.
+    \item Canadian Institute for Cybersecurity --- CIC-DDoS2019 Dataset.
+    \item LSNM2024, Version 2 --- Large-Scale Network Cyberattacks Multiclass
+      Dataset.
+    \item DDoS-Sandbox --- DDoS traffic dataset for skill-based
+      application-layer / 5G scenarios.
+  \end{enumerate}}
+\end{frame}
+
+\end{document}
