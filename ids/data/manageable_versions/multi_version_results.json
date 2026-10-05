@@ -1,0 +1,120 @@
+{
+  "baseline": {
+    "mode": "baseline",
+    "total_time_sec": 226.11,
+    "cumulative_accuracy": 0.9953,
+    "cumulative_f1": 0.9955,
+    "total_drift_alarms": 74,
+    "total_adaptations": 74,
+    "adaptation_reduction": 0.0,
+    "per_version": [
+      {
+        "version": 1,
+        "file": "version_1.parquet",
+        "flows": 607245,
+        "accuracy": 0.9909,
+        "f1": 0.9905,
+        "precision": 0.9955,
+        "recall": 0.9878,
+        "drift_alarms": 23,
+        "adaptations": 23,
+        "checkpoint": "baseline_v1.pkl"
+      },
+      {
+        "version": 2,
+        "file": "version_2.parquet",
+        "flows": 605671,
+        "accuracy": 0.9929,
+        "f1": 0.9932,
+        "precision": 0.9991,
+        "recall": 0.9914,
+        "drift_alarms": 18,
+        "adaptations": 18,
+        "checkpoint": "baseline_v2.pkl"
+      },
+      {
+        "version": 3,
+        "file": "version_3.parquet",
+        "flows": 609964,
+        "accuracy": 0.998,
+        "f1": 0.9988,
+        "precision": 0.9999,
+        "recall": 0.9982,
+        "drift_alarms": 10,
+        "adaptations": 10,
+        "checkpoint": "baseline_v3.pkl"
+      },
+      {
+        "version": 4,
+        "file": "version_4.parquet",
+        "flows": 603858,
+        "accuracy": 0.9981,
+        "f1": 0.9981,
+        "precision": 0.9996,
+        "recall": 0.9975,
+        "drift_alarms": 23,
+        "adaptations": 23,
+        "checkpoint": "baseline_v4.pkl"
+      }
+    ]
+  },
+  "proposed": {
+    "mode": "proposed",
+    "total_time_sec": 198.97,
+    "cumulative_accuracy": 0.9978,
+    "cumulative_f1": 0.998,
+    "total_drift_alarms": 71,
+    "total_adaptations": 6,
+    "adaptation_reduction": 0.9155,
+    "per_version": [
+      {
+        "version": 1,
+        "file": "version_1.parquet",
+        "flows": 607245,
+        "accuracy": 0.9962,
+        "f1": 0.9951,
+        "precision": 0.998,
+        "recall": 0.9943,
+        "drift_alarms": 24,
+        "adaptations": 2,
+        "checkpoint": "proposed_v1.pkl"
+      },
+      {
+        "version": 2,
+        "file": "version_2.parquet",
+        "flows": 605671,
+        "accuracy": 0.9965,
+        "f1": 0.9972,
+        "precision": 0.998,
+        "recall": 0.9969,
+        "drift_alarms": 20,
+        "adaptations": 1,
+        "checkpoint": "proposed_v2.pkl"
+      },
+      {
+        "version": 3,
+        "file": "version_3.parquet",
+        "flows": 609964,
+        "accuracy": 0.9992,
+        "f1": 0.9996,
+        "precision": 0.9999,
+        "recall": 0.9993,
+        "drift_alarms": 8,
+        "adaptations": 1,
+        "checkpoint": "proposed_v3.pkl"
+      },
+      {
+        "version": 4,
+        "file": "version_4.parquet",
+        "flows": 603858,
+        "accuracy": 0.9989,
+        "f1": 0.9991,
+        "precision": 0.9995,
+        "recall": 0.9988,
+        "drift_alarms": 19,
+        "adaptations": 2,
+        "checkpoint": "proposed_v4.pkl"
+      }
+    ]
+  }
+}
