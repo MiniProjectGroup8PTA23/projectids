@@ -380,6 +380,35 @@ class GaussianHMM:
             }
         return explanations
 
+    def adapt_transition_matrix(self, observed_transitions: np.ndarray,
+                                learning_rate: float = 0.05) -> None:
+        """
+        Online update of the transition matrix from observed state transitions.
+
+        Moves A toward the empirical transition frequencies observed in the
+        most recent batch, letting the HMM track changes in attacker behavior
+        (e.g., switching from volumetric to application-layer floods).
+
+        Parameters
+        ----------
+        observed_transitions : np.ndarray
+            Shape (n_states, n_states) matrix of observed transition counts.
+        learning_rate : float
+            Step size for the online update (0 = no change, 1 = full replace).
+        """
+        observed_transitions = np.asarray(observed_transitions, dtype=float)
+        row_sums = observed_transitions.sum(axis=1, keepdims=True)
+        empirical = np.divide(observed_transitions, row_sums,
+                              out=np.full_like(observed_transitions,
+                                               1.0 / self.n_states),
+                              where=row_sums > 0)
+        self.A = (1.0 - learning_rate) * self.A + learning_rate * empirical
+        # Re-normalize rows
+        row_sums = self.A.sum(axis=1, keepdims=True)
+        self.A = np.divide(self.A, row_sums,
+                           out=np.full_like(self.A, 1.0 / self.n_states),
+                           where=row_sums > 0)
+
     @classmethod
     def from_pretrained(cls, n_features: int) -> "GaussianHMM":
         """Construct an untrained HMM with default parameters."""

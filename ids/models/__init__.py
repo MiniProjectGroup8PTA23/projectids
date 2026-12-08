@@ -2,9 +2,14 @@
 IDS detection model package.
 
 Exports:
-    GaussianHMM          — 6-state HMM detector (BENIGN/PROBING/4 attack types) [new]
-    GameTheoreticThreshold — per-type Nash-equilibrium adaptation threshold [new]
-    DetectionLifecycle   — finite-state lifecycle (WARMUP→COOLDOWN) [new]
+    AGHMMDetector        — Adversarial Game-Theoretic HMM orchestrator [new]
+    DetectionResult      — output of detect_batch() [new]
+    GaussianHMM          — 6-state HMM detector (BENIGN/PROBING/4 attack types)
+    GameTheoreticThreshold — per-type Nash-equilibrium adaptation threshold
+    HedgeThresholdAdapter  — online regret-minimizing threshold adapter [new]
+    MovingTargetFeatureSelector — randomized feature subspace per batch [new]
+    AttackerStrategyInference — infers attacker's mixed strategy [new]
+    DetectionLifecycle   — multi-type finite-state lifecycle (WARMUP→COOLDOWN)
     OnlineDDoSDetector   — original River logistic-regression detector (kept)
     FeatureReducer       — ExtraTrees feature selection (kept)
 
@@ -12,6 +17,12 @@ Note: OnlineDDoSDetector and FeatureReducer require `river`/`scikit-learn`.
 They are imported lazily so the package loads without them.
 """
 
+from .adversarial import (
+    AttackerStrategyInference,
+    HedgeThresholdAdapter,
+    MovingTargetFeatureSelector,
+)
+from .aghmm_detector import AGHMMDetector, DetectionResult
 from .detection_state import (
     ALL_STATES,
     DetectionLifecycle,
@@ -39,7 +50,9 @@ from .hmm_detector import (
 )
 
 __all__ = [
-    # New HMM core (multi-type)
+    # Revolutionary AGHMM core
+    "AGHMMDetector",
+    "DetectionResult",
     "GaussianHMM",
     "State",
     "STATES",
@@ -53,6 +66,10 @@ __all__ = [
     "N_STATES",
     "DEFAULT_PI",
     "DEFAULT_TRANSITION",
+    # Adversarial components
+    "HedgeThresholdAdapter",
+    "MovingTargetFeatureSelector",
+    "AttackerStrategyInference",
     # Game theory (per-type)
     "GameTheoreticThreshold",
     "AttackType",
