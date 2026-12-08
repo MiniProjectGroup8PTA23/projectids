@@ -2,9 +2,9 @@
 IDS detection model package.
 
 Exports:
-    GaussianHMM          — 3-state HMM detector (BENIGN/PROBING/ATTACK) [new]
-    GameTheoreticThreshold — Nash-equilibrium adaptation threshold [new]
-    DetectionLifecycle   — finite-state detection lifecycle (WARMUP→COOLDOWN) [new]
+    GaussianHMM          — 6-state HMM detector (BENIGN/PROBING/4 attack types) [new]
+    GameTheoreticThreshold — per-type Nash-equilibrium adaptation threshold [new]
+    DetectionLifecycle   — finite-state lifecycle (WARMUP→COOLDOWN) [new]
     OnlineDDoSDetector   — original River logistic-regression detector (kept)
     FeatureReducer       — ExtraTrees feature selection (kept)
 
@@ -17,32 +17,46 @@ from .detection_state import (
     DetectionLifecycle,
     DetectionState,
 )
-from .game_theoretic import GameTheoreticThreshold
+from .game_theoretic import (
+    ALL_ATTACK_TYPES,
+    AttackType,
+    GameTheoreticThreshold,
+)
 from .hmm_detector import (
-    ATTACK,
-    BENIGN,
+    ATTACK_APPLICATION_IDX,
+    ATTACK_PROTOCOL_IDX,
+    ATTACK_REFLECTION_IDX,
+    ATTACK_STATE_IDXS,
+    ATTACK_VOLUMETRIC_IDX,
+    BENIGN_IDX,
     DEFAULT_PI,
     DEFAULT_TRANSITION,
     GaussianHMM,
     N_STATES,
-    PROBING,
+    PROBING_IDX,
     STATES,
     State,
 )
 
 __all__ = [
-    # New HMM core
+    # New HMM core (multi-type)
     "GaussianHMM",
     "State",
     "STATES",
-    "BENIGN",
-    "PROBING",
-    "ATTACK",
+    "BENIGN_IDX",
+    "PROBING_IDX",
+    "ATTACK_VOLUMETRIC_IDX",
+    "ATTACK_PROTOCOL_IDX",
+    "ATTACK_APPLICATION_IDX",
+    "ATTACK_REFLECTION_IDX",
+    "ATTACK_STATE_IDXS",
     "N_STATES",
     "DEFAULT_PI",
     "DEFAULT_TRANSITION",
-    # Game theory
+    # Game theory (per-type)
     "GameTheoreticThreshold",
+    "AttackType",
+    "ALL_ATTACK_TYPES",
     # Finite-state lifecycle
     "DetectionLifecycle",
     "DetectionState",

@@ -1,21 +1,24 @@
 """
-Gaussian Hidden Markov Model for DDoS state detection.
+Multi-type Gaussian Hidden Markov Model for DDoS detection and classification.
 
-Replaces the point-anomaly River logistic regression with a stateful model
-that treats network traffic as a Markov process over hidden states:
+Replaces the binary BENIGN/ATTACK detector with a 6-state HMM that classifies
+traffic into:
 
-    BENIGN   -> normal background traffic
-    PROBING  -> reconnaissance / low-volume attack precursors
-    ATTACK   -> active DDoS flood
+    BENIGN               - normal background traffic
+    PROBING              - reconnaissance / low-volume attack precursors
+    ATTACK_VOLUMETRIC    - UDP / ICMP flood (bandwidth saturation)
+    ATTACK_PROTOCOL      - SYN / ACK flood (connection table exhaustion)
+    ATTACK_APPLICATION   - HTTP / Slowloris (low-and-slow, application layer)
+    ATTACK_REFLECTION    - DNS / NTP / SSDP amplification (spoofed source)
 
-Each state emits observations (feature vectors) from a Gaussian distribution.
-The forward algorithm computes P(hidden_state | observation_sequence), giving
-a principled probability of being under attack rather than a hard threshold
-on a single batch.
+Each hidden state emits observations from a Gaussian with diagonal covariance.
+The forward algorithm returns P(hidden_state | observation_sequence) per batch,
+giving a principled probability distribution over attack types instead of a hard
+binary threshold.
 
 Math:
     pi    : initial state distribution, shape (n_states,)
-    A     : transition matrix, shape (n_states, n_states), A[i,j] = P(s_t=j | s_{t-1}=i)
+    A     : transition matrix, shape (n_states, n_states)
     mu[k] : mean vector for state k, shape (n_features,)
     cov[k]: diagonal covariance for state k, shape (n_features,)
 
@@ -26,41 +29,78 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, Optional
 
 import numpy as np
 
-State = Literal["BENIGN", "PROBING", "ATTACK"]
+State = Literal[
+    "BENIGN",
+    "PROBING",
+    "ATTACK_VOLUMETRIC",
+    "ATTACK_PROTOCOL",
+    "ATTACK_APPLICATION",
+    "ATTACK_REFLECTION",
+]
 
-STATES: list[State] = ["BENIGN", "PROBING", "ATTACK"]
+STATES: list[State] = [
+    "BENIGN",
+    "PROBING",
+    "ATTACK_VOLUMETRIC",
+    "ATTACK_PROTOCOL",
+    "ATTACK_APPLICATION",
+    "ATTACK_REFLECTION",
+]
 N_STATES = len(STATES)
 
-BENIGN: State = "BENIGN"
-PROBING: State = "PROBING"
-ATTACK: State = "ATTACK"
+# State index constants
+BENIGN_IDX: int = 0
+PROBING_IDX: int = 1
+ATTACK_VOLUMETRIC_IDX: int = 2
+ATTACK_PROTOCOL_IDX: int = 3
+ATTACK_APPLICATION_IDX: int = 4
+ATTACK_REFLECTION_IDX: int = 5
 
-# Default transition matrix: sticky states, rare transitions
-# Rows = from-state, Cols = to-state
-DEFAULT_TRANSITION = np.array([
-    [0.95, 0.04, 0.01],   # BENIGN  -> BENIGN, PROBING, ATTACK
-    [0.10, 0.80, 0.10],   # PROBING -> BENIGN, PROBING, ATTACK
-    [0.05, 0.10, 0.85],   # ATTACK  -> BENIGN, PROBING, ATTACK
+ATTACK_STATE_IDXS: list[int] = [
+    ATTACK_VOLUMETRIC_IDX,
+    ATTACK_PROTOCOL_IDX,
+    ATTACK_APPLICATION_IDX,
+    ATTACK_REFLECTION_IDX,
+]
+
+ATTACK_NAMES: list[str] = [
+    "ATTACK_VOLUMETRIC",
+    "ATTACK_PROTOCOL",
+    "ATTACK_APPLICATION",
+    "ATTACK_REFLECTION",
+]
+
+# Default transition matrix: rows = from-state, cols = to-state
+# Diagonal is sticky (states persist), off-diagonal allows attack-type switching
+# and transitions back to BENIGN / PROBING when the attack subsides.
+DEFAULT_TRANSITION: np.ndarray = np.array([
+    # BENIGN       PROBING    VOLUMETRIC  PROTOCOL   APPLICATION  REFLECTION
+    [0.85,  0.05,  0.04,      0.03,       0.02,      0.01],      # BENIGN
+    [0.15,  0.60,  0.10,      0.08,       0.05,      0.02],      # PROBING
+    [0.10,  0.05,  0.70,      0.05,       0.05,      0.05],      # VOLUMETRIC
+    [0.10,  0.05,  0.05,      0.70,       0.05,      0.05],      # PROTOCOL
+    [0.10,  0.05,  0.05,      0.05,       0.70,       0.05],      # APPLICATION
+    [0.10,  0.05,  0.05,      0.05,       0.05,       0.70],      # REFLECTION
 ])
 
-DEFAULT_PI = np.array([0.90, 0.08, 0.02])  # start mostly benign
+DEFAULT_PI: np.ndarray = np.array([0.85, 0.08, 0.03, 0.02, 0.01, 0.01])
 
 
 @dataclass
 class GaussianHMM:
     """
-    Gaussian HMM with diagonal covariance per state.
+    Multi-state Gaussian HMM with diagonal covariance per state.
 
     Parameters
     ----------
     n_states : int
-        Number of hidden states (fixed at 3: BENIGN, PROBING, ATTACK).
+        Fixed at 6: BENIGN, PROBING, 4 attack types.
     n_features : int
-        Dimensionality of observation vectors.
+        Dimensionality of observation vectors (expected 20 after ExtraTrees).
     pi : np.ndarray
         Initial state distribution.
     A : np.ndarray
@@ -71,6 +111,8 @@ class GaussianHMM:
         Diagonal covariances, shape (n_states, n_features).
     fitted : bool
         Whether parameters have been set from data.
+    feature_names : list[str] | None
+        Optional names for the 20 features, used for explainability reports.
     """
 
     n_states: int = N_STATES
@@ -80,6 +122,7 @@ class GaussianHMM:
     means: np.ndarray = field(default_factory=lambda: np.zeros((N_STATES, 0)))
     covariances: np.ndarray = field(default_factory=lambda: np.zeros((N_STATES, 0)))
     fitted: bool = False
+    feature_names: Optional[list[str]] = None
 
     def __post_init__(self) -> None:
         if self.n_features > 0 and not self.fitted:
@@ -94,7 +137,7 @@ class GaussianHMM:
 
     def _gaussian_log_prob(self, x: np.ndarray, mean: np.ndarray, var: np.ndarray) -> float:
         """Log probability of x under N(mean, diag(var))."""
-        var = np.maximum(var, 1e-6)  # avoid singularity
+        var = np.maximum(var, 1e-6)
         diff = x - mean
         return float(-0.5 * (
             np.sum(np.log(2.0 * math.pi * var))
@@ -110,23 +153,32 @@ class GaussianHMM:
                 log_b[i, k] = self._gaussian_log_prob(X[i], self.means[k], self.covariances[k])
         return log_b
 
-    def fit(self, X: np.ndarray, labels: np.ndarray | None = None) -> "GaussianHMM":
+    def fit(self, X: np.ndarray, labels: Optional[np.ndarray] = None,
+            feature_names: Optional[list[str]] = None) -> "GaussianHMM":
         """
         Fit HMM parameters.
 
         If ``labels`` (per-sample state labels) are provided, uses supervised
-        MLE estimates. Otherwise falls back to moment-based initialization
-        (state means spread along the first principal direction of the data).
+        MLE estimates. Label values must be state indices in {0..5}.
+
+        If ``labels`` is None, uses unsupervised initialization:
+        - BENIGN at global data mean
+        - PROBING at +1 std
+        - Each ATTACK type at +2, +3, +4, +5 std along feature directions
+          (domain-agnostic spread; replace with labeled data for production)
 
         Parameters
         ----------
         X : np.ndarray
             Training observations, shape (n_samples, n_features).
         labels : np.ndarray | None
-            Optional state labels per sample, values in {0,1,2}.
+            Optional state labels per sample, values in {0,1,2,3,4,5}.
+        feature_names : list[str] | None
+            Names of the 20 features for explainability.
         """
         X = np.asarray(X, dtype=float)
         self.n_features = X.shape[1]
+        self.feature_names = feature_names
         self._init_parameters()
 
         if labels is not None:
@@ -146,13 +198,15 @@ class GaussianHMM:
                                out=np.full_like(trans_counts, 1.0 / self.n_states),
                                where=row_sums > 0)
         else:
-            # Unsupervised init: k-means++ style spread along first PC
+            # Unsupervised init: spread states along high-variance directions
             mean_all = X.mean(axis=0)
             std_all = X.std(axis=0) + 1e-6
-            # BENIGN near data mean, PROBING shifted +1 std, ATTACK shifted +3 std
-            self.means[0] = mean_all
-            self.means[1] = mean_all + std_all
-            self.means[2] = mean_all + 3.0 * std_all
+            self.means[BENIGN_IDX] = mean_all
+            self.means[PROBING_IDX] = mean_all + 1.0 * std_all
+            self.means[ATTACK_VOLUMETRIC_IDX] = mean_all + 2.0 * std_all
+            self.means[ATTACK_PROTOCOL_IDX] = mean_all + 3.0 * std_all
+            self.means[ATTACK_APPLICATION_IDX] = mean_all + 4.0 * std_all
+            self.means[ATTACK_REFLECTION_IDX] = mean_all + 5.0 * std_all
             self.covariances[:] = (std_all ** 2) + 1e-6
 
         self.fitted = True
@@ -225,9 +279,33 @@ class GaussianHMM:
             path[t] = psi[t + 1, path[t + 1]]
         return path
 
-    def attack_probability(self, X: np.ndarray) -> np.ndarray:
+    def state_probabilities(self, X: np.ndarray) -> np.ndarray:
         """
-        P(hidden state = ATTACK | observations) per sample.
+        P(hidden_state | observations) per sample.
+
+        Returns
+        -------
+        probs : np.ndarray
+            Shape (n_samples, n_states), rows sum to 1.
+        """
+        alpha, _ = self.forward(X)
+        return alpha
+
+    def attack_type_probabilities(self, X: np.ndarray) -> np.ndarray:
+        """
+        P(attack_type | observations) aggregated per attack type.
+
+        Returns
+        -------
+        probs : np.ndarray
+            Shape (n_samples, 4): [VOLUMETRIC, PROTOCOL, APPLICATION, REFLECTION]
+        """
+        alpha, _ = self.forward(X)
+        return alpha[:, ATTACK_STATE_IDXS]
+
+    def total_attack_probability(self, X: np.ndarray) -> np.ndarray:
+        """
+        P(any ATTACK state | observations) per sample.
 
         Returns
         -------
@@ -235,23 +313,72 @@ class GaussianHMM:
             Shape (n_samples,), values in [0, 1].
         """
         alpha, _ = self.forward(X)
-        return alpha[:, 2]  # ATTACK is index 2
-
-    def anomaly_score(self, X: np.ndarray) -> np.ndarray:
-        """
-        Anomaly score per sample: P(ATTACK | x).
-
-        Alias for attack_probability for interface clarity.
-        """
-        return self.attack_probability(X)
+        return alpha[:, ATTACK_STATE_IDXS].sum(axis=1)
 
     def predict_states(self, X: np.ndarray) -> np.ndarray:
         """Most likely hidden state per sample (Viterbi)."""
         return self.viterbi(X)
 
+    def predict_labels(self, X: np.ndarray) -> np.ndarray:
+        """
+        Binary DDoS vs BENIGN prediction per sample.
+
+        Returns 1 if the most likely state is any ATTACK type, else 0.
+        """
+        path = self.viterbi(X)
+        return np.isin(path, ATTACK_STATE_IDXS).astype(int)
+
+    def predict_attack_types(self, X: np.ndarray) -> np.ndarray:
+        """
+        Predicted attack type per sample.
+
+        Returns state index; -1 if predicted state is BENIGN or PROBING.
+        """
+        path = self.viterbi(X)
+        result = np.full(len(path), -1, dtype=int)
+        for idx in ATTACK_STATE_IDXS:
+            result[path == idx] = idx
+        return result
+
     def state_names(self, path: np.ndarray) -> list[State]:
         """Convert state index array to state name list."""
         return [STATES[int(i)] for i in path]
+
+    def attack_type_names(self, path: np.ndarray) -> list[Optional[str]]:
+        """Convert state index array to attack type name list (None for non-attack)."""
+        idx_to_name = {
+            ATTACK_VOLUMETRIC_IDX: "ATTACK_VOLUMETRIC",
+            ATTACK_PROTOCOL_IDX: "ATTACK_PROTOCOL",
+            ATTACK_APPLICATION_IDX: "ATTACK_APPLICATION",
+            ATTACK_REFLECTION_IDX: "ATTACK_REFLECTION",
+        }
+        return [idx_to_name.get(int(i), None) for i in path]
+
+    def explain_drift(self, X: np.ndarray, reference: Optional[np.ndarray] = None) -> dict:
+        """
+        Explain which features drive the separation between BENIGN and each
+        attack type. Returns per-attack-type feature contribution scores.
+
+        Uses |mu_attack - mu_benign| / std_benign as a standardized effect size.
+        Higher values mean the feature is more discriminative for that attack type.
+        """
+        if not self.fitted:
+            raise RuntimeError("HMM not fitted. Call fit() first.")
+        if reference is None:
+            reference = self.means[BENIGN_IDX]
+
+        benign_std = np.maximum(self.covariances[BENIGN_IDX], 1e-6)
+        explanations: dict[str, dict[str, float]] = {}
+
+        names = self.feature_names or [f"f{i}" for i in range(self.n_features)]
+
+        for idx in ATTACK_STATE_IDXS:
+            name = STATES[idx]
+            effect = np.abs(self.means[idx] - reference) / benign_std
+            explanations[name] = {
+                names[i]: float(effect[i]) for i in range(len(names))
+            }
+        return explanations
 
     @classmethod
     def from_pretrained(cls, n_features: int) -> "GaussianHMM":

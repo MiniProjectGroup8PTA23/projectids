@@ -1,14 +1,16 @@
 """
-Game-theoretic adaptation threshold.
+Per-type game-theoretic adaptation thresholds.
 
 Replaces the hardcoded "persist >= 3 alarms" drift gate with a threshold
-derived from a defender–attacker payoff game.
+derived from a defender–attacker payoff game, computed separately for each
+DDoS type because volumetric floods are easier to detect than low-and-slow
+application-layer attacks.
 
-Game setup
-----------
+Game setup (per attack type)
+----------------------------
 Defender chooses:  ADAPT   (rebuild model, cost C_adapt)
                    WAIT    (keep current model, risk missed detection)
-Attacker chooses: ATTACK  (launch DDoS, benefit B_attack if undetected)
+Attacker chooses: ATTACK  (launch this DDoS type, benefit B_attack if undetected)
                    EVADE   (stay low, no benefit, avoids detection)
 
 Payoff matrix (defender payoff, attacker payoff):
@@ -16,61 +18,99 @@ Payoff matrix (defender payoff, attacker payoff):
 Defender ADAPT:  (-C_adapt,  -C_attack)  (-C_adapt, 0)
 Defender WAIT:   (-C_miss,   B_attack)   (0,         0)
 
-Where:
-  C_adapt   = cost of rebuilding/adapting the model (false-alarm cost)
-  C_miss    = cost of missing a real attack (missed-detection cost)
-  B_attack  = attacker benefit from a successful undetected attack
-  C_attack  = attacker cost of launching an attack that gets detected
-
 The defender's optimal mixed strategy makes the attacker indifferent between
 ATTACK and EVADE. Solving gives the adaptation probability threshold p*:
+
     p* = C_adapt / (C_adapt + C_miss)
 
-When the HMM's P(ATTACK | observations) exceeds p*, the defender adapts.
-This replaces "3 consecutive alarms" with a principled, cost-aware threshold.
+When the HMM's P(attack_type | observations) exceeds p* for that type,
+the defender adapts for that type. This replaces "3 consecutive alarms"
+with a principled, cost-aware threshold per attack family.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal
+
+AttackType = Literal[
+    "ATTACK_VOLUMETRIC",
+    "ATTACK_PROTOCOL",
+    "ATTACK_APPLICATION",
+    "ATTACK_REFLECTION",
+]
+
+ALL_ATTACK_TYPES: list[AttackType] = [
+    "ATTACK_VOLUMETRIC",
+    "ATTACK_PROTOCOL",
+    "ATTACK_APPLICATION",
+    "ATTACK_REFLECTION",
+]
 
 
 @dataclass
 class GameTheoreticThreshold:
     """
-    Computes the Nash-equilibrium adaptation probability threshold.
+    Computes Nash-equilibrium adaptation probability thresholds per DDoS type.
 
     Parameters
     ----------
     C_adapt : float
-        Cost to the defender of adapting (false-alarm / rebuild cost).
+        Base cost to the defender of adapting (false-alarm / rebuild cost).
     C_miss : float
-        Cost to the defender of missing a real attack.
+        Base cost to the defender of missing a real attack.
     B_attack : float
-        Attacker benefit from a successful undetected attack.
+        Base attacker benefit from a successful undetected attack.
     C_attack : float
-        Attacker cost of a detected attack.
+        Base attacker cost of a detected attack.
+    type_cost_multipliers : dict[str, float]
+        Multiplier applied to C_miss per attack type. Harder-to-detect types
+        (application-layer) get a higher multiplier so the threshold is more
+        conservative; easy-to-detect types (volumetric) get a lower multiplier.
     """
 
     C_adapt: float = 1.0
     C_miss: float = 10.0
     B_attack: float = 5.0
     C_attack: float = 2.0
+    type_cost_multipliers: dict[str, float] = field(default_factory=lambda: {
+        "ATTACK_VOLUMETRIC": 1.0,     # high bandwidth, easy to detect
+        "ATTACK_PROTOCOL": 1.1,       # connection table, moderate
+        "ATTACK_APPLICATION": 1.5,    # low-and-slow, hard to distinguish
+        "ATTACK_REFLECTION": 1.2,     # spoofed, high outbound bytes
+    })
 
     def __post_init__(self) -> None:
         if self.C_adapt <= 0 or self.C_miss <= 0:
-            raise ValueError("C_adapt and C_must must be positive")
+            raise ValueError("C_adapt and C_miss must be positive")
 
-    @property
-    def adaptation_threshold(self) -> float:
+    def base_threshold(self) -> float:
         """
         p* = C_adapt / (C_adapt + C_miss)
 
-        Adapt when P(ATTACK | observations) >= p*.
+        Base adaptation threshold before type-specific adjustment.
         """
         return self.C_adapt / (self.C_adapt + self.C_miss)
 
-    @property
+    def threshold_for(self, attack_type: AttackType) -> float:
+        """
+        Per-type adaptation threshold.
+
+        Harder-to-detect types get a higher threshold (require more certainty
+        before adapting), reducing false adaptations on ambiguous traffic.
+        """
+        base = self.base_threshold()
+        multiplier = self.type_cost_multipliers.get(attack_type, 1.0)
+        return min(0.95, base * multiplier)
+
+    def should_adapt(self, p_attack: float, attack_type: AttackType) -> bool:
+        """
+        Return True if the defender should adapt for the given attack type.
+
+        Decision rule: adapt when P(attack_type) >= p*(type).
+        """
+        return p_attack >= self.threshold_for(attack_type)
+
     def attacker_attack_probability(self) -> float:
         """
         Attacker's equilibrium probability of attacking (makes defender
@@ -83,33 +123,19 @@ class GameTheoreticThreshold:
     def defender_expected_payoff(self, p_attack: float, adapt: bool) -> float:
         """
         Expected defender payoff given P(attack) and action.
-
-        Parameters
-        ----------
-        p_attack : float
-            P(ATTACK state) from the HMM.
-        adapt : bool
-            Whether the defender adapts.
         """
         if adapt:
             return -self.C_adapt
-        # WAIT: payoff depends on whether attack is actually happening
         return p_attack * (-self.C_miss) + (1.0 - p_attack) * 0.0
-
-    def should_adapt(self, p_attack: float) -> bool:
-        """
-        Return True if the defender should adapt given P(ATTACK).
-
-        Decision rule: adapt when expected payoff of ADAPT >= WAIT,
-        i.e. p_attack >= p*.
-        """
-        return p_attack >= self.adaptation_threshold
 
     def summary(self) -> dict:
         return {
             "C_adapt": self.C_adapt,
             "C_miss": self.C_miss,
-            "adaptation_threshold": self.adaptation_threshold,
-            "attacker_attack_probability": self.attacker_attack_probability,
-            "rule": "adapt if P(ATTACK) >= C_adapt / (C_adapt + C_miss)",
+            "base_threshold": self.base_threshold(),
+            "thresholds_by_type": {
+                at: self.threshold_for(at) for at in ALL_ATTACK_TYPES
+            },
+            "attacker_attack_probability": self.attacker_attack_probability(),
+            "rule": "adapt if P(attack_type) >= C_adapt / (C_adapt + C_miss) * type_multiplier",
         }
