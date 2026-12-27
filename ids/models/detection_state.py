@@ -184,16 +184,17 @@ class DetectionLifecycle:
 
         elif self.state == "CONFIRM":
             # Confirmed attack — move to adaptation
-            self._enter("ADAPT", self.confirmed_attack_type)
-            transitioned = True
-
-        elif self.state == "ADAPT":
             adapted = True
             adapted_type = self.confirmed_attack_type
             self.adaptation_count += 1
             if adapted_type:
                 self.adaptations_by_type[adapted_type] += 1
                 self.cooldown_remaining[adapted_type] = self.cooldown_batches
+            self._enter("ADAPT", adapted_type)
+            transitioned = True
+
+        elif self.state == "ADAPT":
+            adapted_type = self.confirmed_attack_type
             self._enter("COOLDOWN", adapted_type)
             transitioned = True
 

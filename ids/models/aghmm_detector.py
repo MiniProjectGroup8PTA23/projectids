@@ -236,7 +236,7 @@ class AGHMMDetector:
         p_by_type_named: dict[str, float] = {}
         for idx, name in idx_to_name.items():
             p_by_type_named[name] = float(alpha[:, idx].mean())
-        p_attack = float(alpha[:, ATTACK_STATE_IDXS].mean())
+        p_attack = float(alpha[:, ATTACK_STATE_IDXS].sum(axis=1).mean())
 
         # 3. Viterbi state prediction
         path = self.hmm.viterbi(X_sub)
