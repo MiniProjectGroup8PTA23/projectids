@@ -1,17 +1,17 @@
 """
-IDS detection model package.
+IDS detection model package — Module 4 (IDS Engine)
+Group 4 | DDoS-Specific Online IDS with Explainable Concept Drift
+Member: Sidharth Dileep (PTA23CC054)
 
 Exports:
-    AGHMMDetector        — Adversarial Game-Theoretic HMM orchestrator [new]
-    DetectionResult      — output of detect_batch() [new]
+    AGHMMDetector        — Adversarial Game-Theoretic HMM orchestrator
+    DetectionResult      — output of detect_batch()
     GaussianHMM          — 6-state HMM detector (BENIGN/PROBING/4 attack types)
     GameTheoreticThreshold — per-type Nash-equilibrium adaptation threshold
-    HedgeThresholdAdapter  — online regret-minimizing threshold adapter [new]
-    MovingTargetFeatureSelector — randomized feature subspace per batch [new]
-    AttackerStrategyInference — infers attacker's mixed strategy [new]
-    DetectionLifecycle   — multi-type finite-state lifecycle (WARMUP→COOLDOWN)
-    OnlineDDoSDetector   — numpy incremental SGD detector (Module 3)
-    FeatureReducer       — mutual-information feature selection (Module 3)
+    HedgeThresholdAdapter  — online regret-minimizing threshold adapter
+    MovingTargetFeatureSelector — randomized feature subspace per batch
+    AttackerStrategyInference — infers attacker's mixed strategy
+    DetectionLifecycle   — finite-state lifecycle (WARMUP→COOLDOWN)
 
 All modules are numpy/stdlib-only — no river, scikit-learn, or pandas required.
 """
@@ -27,7 +27,6 @@ from .detection_state import (
     DetectionLifecycle,
     DetectionState,
 )
-from .feature_reduction import FeatureReducer
 from .game_theoretic import (
     ALL_ATTACK_TYPES,
     AttackType,
@@ -48,7 +47,6 @@ from .hmm_detector import (
     STATES,
     State,
 )
-from .online_detector import OnlineDDoSDetector
 
 __all__ = [
     # Revolutionary AGHMM core
@@ -71,9 +69,6 @@ __all__ = [
     "HedgeThresholdAdapter",
     "MovingTargetFeatureSelector",
     "AttackerStrategyInference",
-    # Module 3 — ML
-    "OnlineDDoSDetector",
-    "FeatureReducer",
     # Game theory (per-type)
     "GameTheoreticThreshold",
     "AttackType",
