@@ -10,11 +10,10 @@ Exports:
     MovingTargetFeatureSelector — randomized feature subspace per batch [new]
     AttackerStrategyInference — infers attacker's mixed strategy [new]
     DetectionLifecycle   — multi-type finite-state lifecycle (WARMUP→COOLDOWN)
-    OnlineDDoSDetector   — original River logistic-regression detector (kept)
-    FeatureReducer       — ExtraTrees feature selection (kept)
+    OnlineDDoSDetector   — numpy incremental SGD detector (Module 3)
+    FeatureReducer       — mutual-information feature selection (Module 3)
 
-Note: OnlineDDoSDetector and FeatureReducer require `river`/`scikit-learn`.
-They are imported lazily so the package loads without them.
+All modules are numpy/stdlib-only — no river, scikit-learn, or pandas required.
 """
 
 from .adversarial import (
@@ -28,6 +27,7 @@ from .detection_state import (
     DetectionLifecycle,
     DetectionState,
 )
+from .feature_reduction import FeatureReducer
 from .game_theoretic import (
     ALL_ATTACK_TYPES,
     AttackType,
@@ -48,6 +48,7 @@ from .hmm_detector import (
     STATES,
     State,
 )
+from .online_detector import OnlineDDoSDetector
 
 __all__ = [
     # Revolutionary AGHMM core
@@ -70,6 +71,9 @@ __all__ = [
     "HedgeThresholdAdapter",
     "MovingTargetFeatureSelector",
     "AttackerStrategyInference",
+    # Module 3 — ML
+    "OnlineDDoSDetector",
+    "FeatureReducer",
     # Game theory (per-type)
     "GameTheoreticThreshold",
     "AttackType",
@@ -79,18 +83,3 @@ __all__ = [
     "DetectionState",
     "ALL_STATES",
 ]
-
-
-def _legacy() -> tuple[type, type]:
-    from .online_detector import FeatureReducer, OnlineDDoSDetector
-    return OnlineDDoSDetector, FeatureReducer
-
-
-# Lazy attribute access for legacy classes
-def __getattr__(name):
-    if name in ("OnlineDDoSDetector", "FeatureReducer"):
-        OnlineDDoSDetector, FeatureReducer = _legacy()
-        if name == "OnlineDDoSDetector":
-            return OnlineDDoSDetector
-        return FeatureReducer
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

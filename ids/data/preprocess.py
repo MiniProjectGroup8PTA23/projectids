@@ -1,232 +1,275 @@
 """
-CIC-DDoS2019 data loader and preprocessor.
-Handles both CSV and Parquet formats, column-name normalisation,
-missing/infinite values, and class imbalance.
+Module 4 — IDS Engine: Data Preprocessing
+Group 4 | DDoS-Specific Online IDS with Explainable Concept Drift
+Member: Sidharth Dileep (PTA23CC054)
+
+NumPy/stdlib-only CSV loader and preprocessor (no pandas/sklearn).
+Column normalisation, Infinity/NaN cleanup, SimilarHTTP coercion,
+binary labelling for DDoS vs BENIGN, min-max scaling, chronological split.
 """
-import warnings
 
-import pandas as pd
-import numpy as np
+from __future__ import annotations
+
+import csv
+import math
 from pathlib import Path
-from sklearn.preprocessing import MinMaxScaler, LabelEncoder
+from typing import Optional
+
+import numpy as np
 
 
-# ---------------------------------------------------------------------------
-# Column-name aliases
-# The Kaggle parquet release uses slightly different names from the raw CSV.
-# This map translates parquet names -> canonical names used throughout the code.
-# ---------------------------------------------------------------------------
-_COL_ALIASES = {
-    # packet-length totals
-    'Fwd Packets Length Total':    'Total Length of Fwd Packets',
-    'Bwd Packets Length Total':    'Total Length of Bwd Packets',
-    # packet-length min/max
-    'Packet Length Min':           'Min Packet Length',
-    'Packet Length Max':           'Max Packet Length',
-    # average packet size
-    'Avg Packet Size':             'Average Packet Size',
-    # init window bytes
-    'Init Fwd Win Bytes':          'Init_Win_bytes_forward',
-    'Init Bwd Win Bytes':          'Init_Win_bytes_backward',
-    # forward act data / seg size
-    'Fwd Act Data Packets':        'act_data_pkt_fwd',
-    'Fwd Seg Size Min':            'min_seg_size_forward',
-    # duplicate header length column (CSV has both; parquet has one)
-    'Fwd Header Length':           'Fwd Header Length',   # keep as-is
+# Canonical CIC-DDoS2019 flow attribute aliases -> normalised names
+COL_ALIASES: dict[str, str] = {
+    # Flow basics
+    "flow_id": "flow_id",
+    "src_ip": "src_ip",
+    "dst_ip": "dst_ip",
+    "src_port": "src_port",
+    "dst_port": "dst_port",
+    "protocol": "protocol",
+    "timestamp": "timestamp",
+    # Flow statistics (79+ features mapped to canonical names)
+    "flow_duration": "flow_duration",
+    "tot_fwd_pkts": "tot_fwd_pkts",
+    "tot_bwd_pkts": "tot_bwd_pkts",
+    "totlen_fwd_pkts": "totlen_fwd_pkts",
+    "totlen_bwd_pkts": "totlen_bwd_pkts",
+    "fwd_pkt_len_max": "fwd_pkt_len_max",
+    "fwd_pkt_len_min": "fwd_pkt_len_min",
+    "fwd_pkt_len_mean": "fwd_pkt_len_mean",
+    "fwd_pkt_len_std": "fwd_pkt_len_std",
+    "bwd_pkt_len_max": "bwd_pkt_len_max",
+    "bwd_pkt_len_min": "bwd_pkt_len_min",
+    "bwd_pkt_len_mean": "bwd_pkt_len_mean",
+    "bwd_pkt_len_std": "bwd_pkt_len_std",
+    "flow_byts_s": "flow_byts_s",
+    "flow_pkts_s": "flow_pkts_s",
+    "flow_iat_mean": "flow_iat_mean",
+    "flow_iat_std": "flow_iat_std",
+    "flow_iat_max": "flow_iat_max",
+    "flow_iat_min": "flow_iat_min",
+    "fwd_iat_tot": "fwd_iat_tot",
+    "fwd_iat_mean": "fwd_iat_mean",
+    "fwd_iat_std": "fwd_iat_std",
+    "fwd_iat_max": "fwd_iat_max",
+    "fwd_iat_min": "fwd_iat_min",
+    "bwd_iat_tot": "bwd_iat_tot",
+    "bwd_iat_mean": "bwd_iat_mean",
+    "bwd_iat_std": "bwd_iat_std",
+    "bwd_iat_max": "bwd_iat_max",
+    "bwd_iat_min": "bwd_iat_min",
+    "fwd_psh_flags": "fwd_psh_flags",
+    "bwd_psh_flags": "bwd_psh_flags",
+    "fwd_urg_flags": "fwd_urg_flags",
+    "bwd_urg_flags": "bwd_urg_flags",
+    "fwd_header_len": "fwd_header_len",
+    "bwd_header_len": "bwd_header_len",
+    "fwd_pkts_s": "fwd_pkts_s",
+    "bwd_pkts_s": "bwd_pkts_s",
+    "pkt_len_min": "pkt_len_min",
+    "pkt_len_max": "pkt_len_max",
+    "pkt_len_mean": "pkt_len_mean",
+    "pkt_len_std": "pkt_len_std",
+    "pkt_len_var": "pkt_len_var",
+    "fin_flag_cnt": "fin_flag_cnt",
+    "syn_flag_cnt": "syn_flag_cnt",
+    "rst_flag_cnt": "rst_flag_cnt",
+    "psh_flag_cnt": "psh_flag_cnt",
+    "ack_flag_cnt": "ack_flag_cnt",
+    "urg_flag_cnt": "urg_flag_cnt",
+    "cmp_flag_cnt": "cmp_flag_cnt",
+    "down_up_ratio": "down_up_ratio",
+    "avg_pkt_size": "avg_pkt_size",
+    "avg_fwd_segment_size": "avg_fwd_segment_size",
+    "avg_bwd_segment_size": "avg_bwd_segment_size",
+    "fwd_avg_bytes_bulk": "fwd_avg_bytes_bulk",
+    "fwd_avg_packets_bulk": "fwd_avg_packets_bulk",
+    "fwd_avg_bulk_rate": "fwd_avg_bulk_rate",
+    "bwd_avg_bytes_bulk": "bwd_avg_bytes_bulk",
+    "bwd_avg_packets_bulk": "bwd_avg_packets_bulk",
+    "bwd_avg_bulk_rate": "bwd_avg_bulk_rate",
+    "subflow_fwd_pkts": "subflow_fwd_pkts",
+    "subflow_fwd_byts": "subflow_fwd_byts",
+    "subflow_bwd_pkts": "subflow_bwd_pkts",
+    "subflow_bwd_byts": "subflow_bwd_byts",
+    "init_fwd_win_byts": "init_fwd_win_byts",
+    "init_bwd_win_byts": "init_bwd_win_byts",
+    "fwd_seg_size_min": "fwd_seg_size_min",
+    "active_mean": "active_mean",
+    "active_std": "active_std",
+    "active_max": "active_max",
+    "active_min": "active_min",
+    "idle_mean": "idle_mean",
+    "idle_std": "idle_std",
+    "idle_max": "idle_max",
+    "idle_min": "idle_min",
+    # Labels
+    "label": "label",
+    "class": "label",
+    "attack_type": "label",
+    "similarhttp": "similarhttp",
+    "similar_http": "similarhttp",
 }
 
-# CIC-DDoS2019 feature columns (canonical names, 88 total)
-FEATURE_COLS = [
-    'Flow Duration', 'Total Fwd Packets', 'Total Backward Packets',
-    'Total Length of Fwd Packets', 'Total Length of Bwd Packets',
-    'Fwd Packet Length Max', 'Fwd Packet Length Min',
-    'Fwd Packet Length Mean', 'Fwd Packet Length Std',
-    'Bwd Packet Length Max', 'Bwd Packet Length Min',
-    'Bwd Packet Length Mean', 'Bwd Packet Length Std',
-    'Flow Bytes/s', 'Flow Packets/s', 'Flow IAT Mean', 'Flow IAT Std',
-    'Flow IAT Max', 'Flow IAT Min', 'Fwd IAT Total', 'Fwd IAT Mean',
-    'Fwd IAT Std', 'Fwd IAT Max', 'Fwd IAT Min', 'Bwd IAT Total',
-    'Bwd IAT Mean', 'Bwd IAT Std', 'Bwd IAT Max', 'Bwd IAT Min',
-    'Fwd PSH Flags', 'Bwd PSH Flags', 'Fwd URG Flags', 'Bwd URG Flags',
-    'Fwd Header Length', 'Bwd Header Length', 'Fwd Packets/s',
-    'Bwd Packets/s', 'Min Packet Length', 'Max Packet Length',
-    'Packet Length Mean', 'Packet Length Std', 'Packet Length Variance',
-    'FIN Flag Count', 'SYN Flag Count', 'RST Flag Count', 'PSH Flag Count',
-    'ACK Flag Count', 'URG Flag Count', 'CWE Flag Count', 'ECE Flag Count',
-    'Down/Up Ratio', 'Average Packet Size', 'Avg Fwd Segment Size',
-    'Avg Bwd Segment Size', 'Fwd Header Length.1', 'Fwd Avg Bytes/Bulk',
-    'Fwd Avg Packets/Bulk', 'Fwd Avg Bulk Rate', 'Bwd Avg Bytes/Bulk',
-    'Bwd Avg Packets/Bulk', 'Bwd Avg Bulk Rate', 'Subflow Fwd Packets',
-    'Subflow Fwd Bytes', 'Subflow Bwd Packets', 'Subflow Bwd Bytes',
-    'Init_Win_bytes_forward', 'Init_Win_bytes_backward',
-    'act_data_pkt_fwd', 'min_seg_size_forward', 'Active Mean', 'Active Std',
-    'Active Max', 'Active Min', 'Idle Mean', 'Idle Std', 'Idle Max', 'Idle Min',
-    'SimillarHTTP', 'Inbound',
-]
-
-# DDoS-relevant features identified by Kayambu et al. (top-20 from Extra Trees)
-DDOS_CORE_FEATURES = [
-    'SYN Flag Count', 'URG Flag Count', 'Active Min', 'Idle Mean',
-    'Fwd Packet Length Max', 'Flow Duration', 'Flow Packets/s',
-    'Total Fwd Packets', 'Packet Length Mean', 'Flow Bytes/s',
-    'Init_Win_bytes_forward', 'Init_Win_bytes_backward',
-    'min_seg_size_forward', 'Fwd IAT Mean', 'Bwd IAT Mean',
-    'Flow IAT Mean', 'Flow IAT Std', 'Packet Length Std',
-    'Down/Up Ratio', 'Average Packet Size',
-]
-
-
-def _normalise_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Strip whitespace from column names and apply alias map."""
-    df.columns = df.columns.str.strip()
-    df = df.rename(columns=_COL_ALIASES)
-    return df
-
-
-
-# Columns present in the raw CIC CSV that are not flow features —
-# drop them so they don't confuse the scaler or feature selector.
-_META_COLS = {
-    'Unnamed: 0', 'Flow ID', 'Source IP', 'Source Port',
-    'Destination IP', 'Destination Port', 'Protocol', 'Timestamp',
+# Attack family keywords for binary labelling
+DDOS_FAMILIES: set[str] = {
+    "ddos", "ddos_attack", "ddos_flood", "ddos-slowloris", "ddos-synflood",
+    "ddos-udpflood", "ddos-httpflood", "ddos-reflection",
+    "volumetric", "protocol", "application", "reflection",
+    "dos", "dos_attack", "denial of service",
+    "attack", "malicious",
 }
 
 
-def _read_file(path: Path, max_rows: int | None) -> pd.DataFrame:
-    """Read a single CSV or Parquet file, normalise columns, drop metadata."""
-    if path.suffix == '.parquet':
-        df = pd.read_parquet(path)
-        if max_rows and len(df) > max_rows:
-            df = df.iloc[:max_rows]
-    else:
-        df = pd.read_csv(path, low_memory=False, nrows=max_rows)
-    df = _normalise_columns(df)
-    # Drop raw metadata columns that are not network-flow features.
-    drop = [c for c in df.columns if c in _META_COLS]
-    if drop:
-        df = df.drop(columns=drop)
-    return df
+def normalise_column_name(name: str) -> str:
+    """Lowercase, strip, replace spaces/slashes/dashes with underscores."""
+    name = name.strip().lower()
+    name = name.replace(" ", "_").replace("/", "_").replace("-", "_")
+    name = name.replace("(", "").replace(")", "").replace("[", "").replace("]", "")
+    while "__" in name:
+        name = name.replace("__", "_")
+    return name.strip("_")
 
 
-def load_cic_ddos2019(data_dir: str, sample_frac: float = 1.0,
-                      max_rows_per_file: int = None) -> pd.DataFrame:
-    """Load and concatenate CIC-DDoS2019 files (CSV or Parquet).
+def map_column(name: str) -> str:
+    """Map a raw column name to its canonical form, or return normalised name."""
+    norm = normalise_column_name(name)
+    return COL_ALIASES.get(norm, norm)
 
-    Args:
-        data_dir: Path to directory containing CIC-DDoS2019 files.
-        sample_frac: Fraction of rows to sample (for quick experiments).
-        max_rows_per_file: Read at most this many rows from each file.
-            Rows are taken as a prefix so within-file temporal order is kept.
 
-    Returns:
-        DataFrame with features and 'Label' column.
+def is_ddos_label(raw) -> bool:
+    """Return True if a raw label cell indicates DDoS/attack."""
+    if raw is None:
+        return False
+    cell = str(raw).strip().lower()
+    if cell in ("1", "true", "yes", "y", "attack", "malicious"):
+        return True
+    for fam in DDOS_FAMILIES:
+        if fam in cell:
+            return True
+    return False
+
+
+def coerce_similarhttp(raw) -> float:
+    """Coerce SimilarHTTP column to a numeric score in [0, 1]."""
+    if raw is None or str(raw).strip() == "":
+        return 0.0
+    cell = str(raw).strip().lower()
+    if cell in ("similar", "sim", "yes", "1", "true"):
+        return 1.0
+    if cell in ("not similar", "nonsimilar", "no", "0", "false"):
+        return 0.0
+    try:
+        return float(cell)
+    except ValueError:
+        return 0.0
+
+
+def clean_value(raw) -> float:
+    """Coerce a cell to float, handling Infinity/NaN/empty."""
+    if raw is None:
+        return 0.0
+    cell = str(raw).strip()
+    if cell == "" or cell.lower() in ("nan", "na", "null", "none"):
+        return 0.0
+    if cell.lower() in ("inf", "infinity", "+inf", "-inf"):
+        return 1e9
+    try:
+        val = float(cell)
+        if math.isinf(val):
+            return 1e9 if val > 0 else -1e9
+        if math.isnan(val):
+            return 0.0
+        return val
+    except ValueError:
+        return 0.0
+
+
+def load_csv(
+    path: str | Path,
+    label_column: Optional[str] = None,
+    feature_columns: Optional[list[str]] = None,
+    max_rows: Optional[int] = None,
+) -> tuple[np.ndarray, np.ndarray, list[str]]:
     """
-    data_path = Path(data_dir)
+    Load a CSV flow file into numpy arrays.
 
-    if data_path.is_file():
-        files = [data_path]
-    else:
-        # Prefer parquet if available, fall back to CSV.
-        # Use rglob so files inside subdirectories (e.g. 01-12/, 03-11/) are found.
-        files = sorted(data_path.glob('*.parquet'))
-        if not files:
-            files = sorted(data_path.rglob('*.csv'))
-            # Exclude the synthetic fallback file when real data is present.
-            non_synth = [f for f in files if 'synthetic' not in f.name.lower()]
-            if non_synth:
-                files = non_synth
-    if not files:
-        raise FileNotFoundError(
-            f'No .parquet or .csv files found at {data_dir}. '
-            'Drop CIC-DDoS2019 files there and retry.')
-
-    # Keep only the canonical feature columns + Label to drop metadata early
-    # and avoid carrying wide intermediate frames through concat.
-    keep_cols = set(FEATURE_COLS) | {'Label'}
-
-    dfs = []
-    for f in files:
-        try:
-            df = _read_file(f, max_rows_per_file)
-            # Per-file cleaning — avoids accumulating inf/NaN across all files
-            df = df.replace([np.inf, -np.inf], np.nan)
-            df = df.dropna(axis=1, how='all')
-            # Drop irrelevant columns early so we don't carry them into concat
-            present = [c for c in df.columns if c in keep_cols]
-            df = df[present]
-            # Sample per-file so peak RAM = one file, not all files summed
-            if sample_frac < 1.0:
-                df = df.sample(frac=sample_frac, random_state=42)
-            dfs.append(df)
-            del df  # release memory before reading next file
-        except Exception as e:
-            warnings.warn(f'Skipping {f.name}: {e}', RuntimeWarning, stacklevel=2)
-
-    combined = pd.concat(dfs, ignore_index=True)
-    del dfs  # release list
-
-    # Keep only known feature columns + Label
-    available = set(combined.columns)
-    cols = [c for c in FEATURE_COLS if c in available]
-    missing = [c for c in FEATURE_COLS if c not in available]
-
-    if missing:
-        combined.attrs['missing_features'] = missing
-        warnings.warn(
-            f'Loaded {len(cols)} of {len(FEATURE_COLS)} CIC-DDoS2019 features; '
-            f'{len(missing)} absent: {missing[:6]}'
-            f'{" ..." if len(missing) > 6 else ""}. '
-            'Results may not be fully comparable to the 88-feature benchmark.',
-            RuntimeWarning, stacklevel=2)
-
-    if 'Label' not in combined.columns:
-        raise KeyError('No "Label" column found. Check your data files.')
-
-    combined = combined[cols + ['Label']]
-    combined = combined.dropna(subset=cols)
-
-    if sample_frac < 1.0:
-        combined = combined.sample(frac=sample_frac, random_state=42)
-
-    return combined.reset_index(drop=True)
-
-
-def preprocess(df: pd.DataFrame, fit_scaler: bool = True,
-               scaler: MinMaxScaler = None):
-    """Preprocess: encode labels, scale features.
-
-    Returns:
-        X_scaled, y_encoded, scaler, label_encoder
+    Returns
+    -------
+    X : np.ndarray, shape (n_samples, n_features)
+    y : np.ndarray, shape (n_samples,) — binary labels (1 = DDoS, 0 = BENIGN)
+    feature_names : list[str]
     """
-    feature_cols = [c for c in df.columns if c != 'Label']
-    # Coerce to numeric — raw CIC CSVs contain stray string values in some
-    # columns (e.g. URLs in SimillarHTTP). errors='coerce' turns them into NaN.
-    X_df = df[feature_cols].apply(pd.to_numeric, errors='coerce')
-    # Drop rows where any feature is still NaN after coercion.
-    valid = X_df.notna().all(axis=1)
-    X_df = X_df[valid]
-    y = df.loc[valid, 'Label'].values
-    X = X_df.values.astype(np.float64)
+    with open(path, newline="", encoding="utf-8", errors="replace") as f:
+        reader = csv.reader(f)
+        header = next(reader, None)
+        if header is None:
+            raise ValueError(f"Empty CSV: {path}")
 
-    le = LabelEncoder()
-    y_enc = le.fit_transform(y)
+        norm_header = [map_column(h) for h in header]
 
-    if fit_scaler or scaler is None:
-        scaler = MinMaxScaler()
-        X_scaled = scaler.fit_transform(X)
-    else:
-        X_scaled = scaler.transform(X)
+        if label_column is None:
+            for cand in ("label", "class", "attack_type"):
+                if cand in norm_header:
+                    label_column = cand
+                    break
+        label_idx = norm_header.index(label_column) if label_column in norm_header else -1
 
-    return X_scaled, y_enc, scaler, le
+        if feature_columns is not None:
+            feat_idx = [norm_header.index(fc) for fc in feature_columns if fc in norm_header]
+            feature_names = [norm_header[i] for i in feat_idx]
+        else:
+            feat_idx, feature_names = [], []
+            for i, name in enumerate(norm_header):
+                if i == label_idx:
+                    continue
+                feat_idx.append(i)
+                feature_names.append(name)
+
+        rows, labels = [], []
+        for row in reader:
+            if max_rows is not None and len(rows) >= max_rows:
+                break
+            if len(row) != len(header):
+                continue
+            rows.append([clean_value(row[i]) for i in feat_idx])
+            if label_idx >= 0:
+                labels.append(1 if is_ddos_label(row[label_idx]) else 0)
+            else:
+                labels.append(0)
+
+    X = np.array(rows, dtype=float) if rows else np.zeros((0, len(feature_names)))
+    y = np.array(labels, dtype=int) if labels else np.zeros(X.shape[0], dtype=int)
+    return X, y, feature_names
 
 
-def get_binary_labels(y_encoded: np.ndarray) -> np.ndarray:
-    """Convert multiclass to binary: 0=benign, 1=DDoS."""
-    return (y_encoded > 0).astype(int)
+def normalise_minmax(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Min-max normalise X to [0, 1] per feature. Returns (Xn, mins, maxs)."""
+    mins = X.min(axis=0)
+    maxs = X.max(axis=0)
+    range_ = np.where(maxs - mins == 0, 1.0, maxs - mins)
+    return (X - mins) / range_, mins, maxs
 
 
-def select_features(X: pd.DataFrame, feature_names: list,
-                    selected: list) -> np.ndarray:
-    """Select a subset of features by name."""
-    idx = [feature_names.index(f) for f in selected if f in feature_names]
-    return X[:, idx]
+def standardise(X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Standardise X to zero mean, unit variance per feature. Returns (Xs, means, stds)."""
+    means = X.mean(axis=0)
+    stds = X.std(axis=0)
+    stds = np.where(stds == 0, 1.0, stds)
+    return (X - means) / stds, means, stds
+
+
+def split_train_test(
+    X: np.ndarray, y: np.ndarray, test_ratio: float = 0.2, seed: int = 42
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Chronological split — first (1-test_ratio) for train, rest for test."""
+    n = X.shape[0]
+    n_train = int(n * (1.0 - test_ratio))
+    return X[:n_train], X[n_train:], y[:n_train], y[n_train:]
+
+
+__all__ = [
+    "COL_ALIASES", "DDOS_FAMILIES", "normalise_column_name", "map_column",
+    "is_ddos_label", "coerce_similarhttp", "clean_value", "load_csv",
+    "normalise_minmax", "standardise", "split_train_test",
+]

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOC Dashboard — DDoS IDS Report</title>
+<style>
+  body { font-family: 'Courier New', monospace; background: #0a0a0a; color: #e0e0e0; padding: 20px; }
+  h1 { color: #00ff00; text-align: center; }
+  .banner { padding: 15px; border: 2px solid #00ff00; margin: 20px 0;
+             font-weight: bold; text-align: center; font-size: 1.2em; }
+  .banner.threat { background: #3a0000; border-color: #ff4444; color: #ff4444; }
+  .banner.normal { background: #003a00; border-color: #00ff00; color: #00ff00; }
+  table { border-collapse: collapse; width: 100%; margin: 20px 0; }
+  th, td { border: 1px solid #444; padding: 8px; text-align: left; }
+  th { background: #222; color: #00ff00; }
+  tr:nth-child(even) { background: #1a1a1a; }
+  .metric { display: inline-block; margin: 10px 20px; }
+  .metric .val { font-size: 1.5em; font-weight: bold; color: #00ff00; }
+  .alert-row { background: #3a0000; }
+</style>
+</head>
+<body>
+  <h1>SOC Dashboard — DDoS Online IDS</h1>
+  <p><em>Group 4 | Module 2 | Amrutha Sivani T.B (PTA23CC015) | 2026-12-27 16:41</em></p>
+
+  <div class="banner threat">
+    THREAT DETECTED — ADAPTATION ACTIVE
+  </div>
+
+  <div class="metric"><div class="label">Batches Processed</div><div class="val">180</div></div>
+  <div class="metric"><div class="label">Adaptations</div><div class="val">24</div></div>
+  <div class="metric"><div class="label">Drift Events</div><div class="val">76</div></div>
+  <div class="metric"><div class="label">Running Accuracy</div><div class="val">55.00%</div></div>
+
+  <h2>Recent Activity</h2>
+  <table>
+    <thead><tr><th>Batch</th><th>Phase</th><th>State</th><th>Pred Type</th><th>Adapted</th><th>P(ATTACK)</th></tr></thead>
+    <tbody><tr><td>0</td><td>PHASE 1 — BENIGN/DDoS</td><td>WARMUP</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.540</td></tr>
+<tr><td>1</td><td>PHASE 1 — BENIGN/DDoS</td><td>WARMUP</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>2</td><td>PHASE 1 — BENIGN/DDoS</td><td>WARMUP</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.520</td></tr>
+<tr><td>3</td><td>PHASE 1 — BENIGN/DDoS</td><td>MONITOR</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>4</td><td>PHASE 1 — BENIGN/DDoS</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.480</td></tr>
+<tr><td>5</td><td>PHASE 1 — BENIGN/DDoS</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.640</td></tr>
+<tr><td>6</td><td>PHASE 1 — BENIGN/DDoS</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.500</td></tr>
+<tr><td>7</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.580</td></tr>
+<tr><td>8</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>9</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.500</td></tr>
+<tr><td>10</td><td>PHASE 1 — BENIGN/DDoS</td><td>MONITOR</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>11</td><td>PHASE 1 — BENIGN/DDoS</td><td>ALARM</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.480</td></tr>
+<tr><td>12</td><td>PHASE 1 — BENIGN/DDoS</td><td>CONFIRM</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.580</td></tr>
+<tr><td>13</td><td>PHASE 1 — BENIGN/DDoS</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.420</td></tr>
+<tr><td>14</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.580</td></tr>
+<tr><td>15</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>16</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.380</td></tr>
+<tr><td>17</td><td>PHASE 1 — BENIGN/DDoS</td><td>MONITOR</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>18</td><td>PHASE 1 — BENIGN/DDoS</td><td>ALARM</td><td>-</td><td>no</td><td>0.420</td></tr>
+<tr><td>19</td><td>PHASE 1 — BENIGN/DDoS</td><td>MONITOR</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.340</td></tr>
+<tr><td>20</td><td>PHASE 1 — BENIGN/DDoS</td><td>ALARM</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.460</td></tr>
+<tr><td>21</td><td>PHASE 1 — BENIGN/DDoS</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.660</td></tr>
+<tr><td>22</td><td>PHASE 1 — BENIGN/DDoS</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.640</td></tr>
+<tr><td>23</td><td>PHASE 1 — BENIGN/DDoS</td><td>COOLDOWN</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.420</td></tr>
+<tr><td>24</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>25</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.580</td></tr>
+<tr><td>26</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>27</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.560</td></tr>
+<tr><td>28</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>CONFIRM</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.600</td></tr>
+<tr><td>29</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.460</td></tr>
+<tr><td>30</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>31</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.560</td></tr>
+<tr><td>32</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>33</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.460</td></tr>
+<tr><td>34</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>35</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.320</td></tr>
+<tr><td>36</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.600</td></tr>
+<tr><td>37</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>38</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.520</td></tr>
+<tr><td>39</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.380</td></tr>
+<tr><td>40</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.560</td></tr>
+<tr><td>41</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.460</td></tr>
+<tr><td>42</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.440</td></tr>
+<tr><td>43</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>44</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.660</td></tr>
+<tr><td>45</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>46</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.540</td></tr>
+<tr><td>47</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.520</td></tr>
+<tr><td>48</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.400</td></tr>
+<tr><td>49</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>50</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.520</td></tr>
+<tr><td>51</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.540</td></tr>
+<tr><td>52</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>53</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.520</td></tr>
+<tr><td>54</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.480</td></tr>
+<tr><td>55</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.440</td></tr>
+<tr><td>56</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.560</td></tr>
+<tr><td>57</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.340</td></tr>
+<tr><td>58</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>ALARM</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.620</td></tr>
+<tr><td>59</td><td>PHASE 2 — DRIFT (pattern shift)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.620</td></tr>
+<tr><td>60</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.460</td></tr>
+<tr><td>61</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>62</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>63</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.400</td></tr>
+<tr><td>64</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>65</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.560</td></tr>
+<tr><td>66</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.380</td></tr>
+<tr><td>67</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.680</td></tr>
+<tr><td>68</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>69</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>70</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.520</td></tr>
+<tr><td>71</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.360</td></tr>
+<tr><td>72</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.420</td></tr>
+<tr><td>73</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.520</td></tr>
+<tr><td>74</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.520</td></tr>
+<tr><td>75</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.420</td></tr>
+<tr><td>76</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.660</td></tr>
+<tr><td>77</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.580</td></tr>
+<tr><td>78</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.480</td></tr>
+<tr><td>79</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.580</td></tr>
+<tr><td>80</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.520</td></tr>
+<tr><td>81</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_APPLICATION</td><td>YES</td><td>0.440</td></tr>
+<tr><td>82</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.540</td></tr>
+<tr><td>83</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.600</td></tr>
+<tr><td>84</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.460</td></tr>
+<tr><td>85</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.440</td></tr>
+<tr><td>86</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.440</td></tr>
+<tr><td>87</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.600</td></tr>
+<tr><td>88</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.420</td></tr>
+<tr><td>89</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>90</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>91</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>92</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>93</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>94</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>95</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.440</td></tr>
+<tr><td>96</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.440</td></tr>
+<tr><td>97</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>98</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.520</td></tr>
+<tr><td>99</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.600</td></tr>
+<tr><td>100</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.540</td></tr>
+<tr><td>101</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.340</td></tr>
+<tr><td>102</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_APPLICATION</td><td>YES</td><td>0.540</td></tr>
+<tr><td>103</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.540</td></tr>
+<tr><td>104</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.460</td></tr>
+<tr><td>105</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.560</td></tr>
+<tr><td>106</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.500</td></tr>
+<tr><td>107</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.420</td></tr>
+<tr><td>108</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.480</td></tr>
+<tr><td>109</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_APPLICATION</td><td>YES</td><td>0.580</td></tr>
+<tr><td>110</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>111</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.460</td></tr>
+<tr><td>112</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>113</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.580</td></tr>
+<tr><td>114</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.460</td></tr>
+<tr><td>115</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>116</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.560</td></tr>
+<tr><td>117</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.500</td></tr>
+<tr><td>118</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.460</td></tr>
+<tr><td>119</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.540</td></tr>
+<tr><td>120</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.400</td></tr>
+<tr><td>121</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.421</td></tr>
+<tr><td>122</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>123</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>124</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>-</td><td>no</td><td>0.340</td></tr>
+<tr><td>125</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.440</td></tr>
+<tr><td>126</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.501</td></tr>
+<tr><td>127</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>128</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.460</td></tr>
+<tr><td>129</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.620</td></tr>
+<tr><td>130</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.490</td></tr>
+<tr><td>131</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.520</td></tr>
+<tr><td>132</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.514</td></tr>
+<tr><td>133</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.483</td></tr>
+<tr><td>134</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>135</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.502</td></tr>
+<tr><td>136</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.475</td></tr>
+<tr><td>137</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.440</td></tr>
+<tr><td>138</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.480</td></tr>
+<tr><td>139</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_PROTOCOL</td><td>YES</td><td>0.479</td></tr>
+<tr><td>140</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.360</td></tr>
+<tr><td>141</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>142</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.480</td></tr>
+<tr><td>143</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.524</td></tr>
+<tr><td>144</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>145</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.380</td></tr>
+<tr><td>146</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_REFLECTION</td><td>YES</td><td>0.600</td></tr>
+<tr><td>147</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.500</td></tr>
+<tr><td>148</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.560</td></tr>
+<tr><td>149</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_VOLUMETRIC</td><td>no</td><td>0.459</td></tr>
+<tr><td>150</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.672</td></tr>
+<tr><td>151</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>152</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.439</td></tr>
+<tr><td>153</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.500</td></tr>
+<tr><td>154</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.560</td></tr>
+<tr><td>155</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.470</td></tr>
+<tr><td>156</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.600</td></tr>
+<tr><td>157</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>-</td><td>no</td><td>0.511</td></tr>
+<tr><td>158</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.380</td></tr>
+<tr><td>159</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>-</td><td>no</td><td>0.520</td></tr>
+<tr><td>160</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.460</td></tr>
+<tr><td>161</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_APPLICATION</td><td>YES</td><td>0.480</td></tr>
+<tr><td>162</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.637</td></tr>
+<tr><td>163</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.620</td></tr>
+<tr><td>164</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.462</td></tr>
+<tr><td>165</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.537</td></tr>
+<tr><td>166</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.540</td></tr>
+<tr><td>167</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.380</td></tr>
+<tr><td>168</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>ATTACK_VOLUMETRIC</td><td>YES</td><td>0.540</td></tr>
+<tr><td>169</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.457</td></tr>
+<tr><td>170</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>-</td><td>no</td><td>0.420</td></tr>
+<tr><td>171</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.619</td></tr>
+<tr><td>172</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.499</td></tr>
+<tr><td>173</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ALARM</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.698</td></tr>
+<tr><td>174</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>CONFIRM</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.600</td></tr>
+<tr><td>175</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>ADAPT</td><td>-</td><td>YES</td><td>0.458</td></tr>
+<tr><td>176</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_REFLECTION</td><td>no</td><td>0.540</td></tr>
+<tr><td>177</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_APPLICATION</td><td>no</td><td>0.460</td></tr>
+<tr><td>178</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>COOLDOWN</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.599</td></tr>
+<tr><td>179</td><td>PHASE 3 — DRIFT (benign also shifts)</td><td>MONITOR</td><td>ATTACK_PROTOCOL</td><td>no</td><td>0.518</td></tr></tbody>
+  </table>
+
+  <h2>Adaptation Alerts</h2>
+  <table>
+    <thead><tr><th>Time</th><th>Batch</th><th>Attack Type</th><th>P(ATTACK)</th></tr></thead>
+    <tbody><tr><td>16:41:06</td><td>6</td><td>ATTACK_APPLICATION</td><td>0.500</td></tr>
+<tr><td>16:41:06</td><td>13</td><td>ATTACK_REFLECTION</td><td>0.420</td></tr>
+<tr><td>16:41:06</td><td>22</td><td>ATTACK_VOLUMETRIC</td><td>0.640</td></tr>
+<tr><td>16:41:06</td><td>29</td><td>ATTACK_PROTOCOL</td><td>0.460</td></tr>
+<tr><td>16:41:06</td><td>39</td><td>ATTACK_REFLECTION</td><td>0.380</td></tr>
+<tr><td>16:41:06</td><td>46</td><td>ATTACK_VOLUMETRIC</td><td>0.540</td></tr>
+<tr><td>16:41:06</td><td>53</td><td>ATTACK_PROTOCOL</td><td>0.520</td></tr>
+<tr><td>16:41:06</td><td>60</td><td>ATTACK_PROTOCOL</td><td>0.460</td></tr>
+<tr><td>16:41:06</td><td>67</td><td>ATTACK_PROTOCOL</td><td>0.680</td></tr>
+<tr><td>16:41:06</td><td>74</td><td>ATTACK_PROTOCOL</td><td>0.520</td></tr>
+<tr><td>16:41:06</td><td>81</td><td>ATTACK_APPLICATION</td><td>0.440</td></tr>
+<tr><td>16:41:06</td><td>88</td><td>ATTACK_PROTOCOL</td><td>0.420</td></tr>
+<tr><td>16:41:06</td><td>95</td><td>ATTACK_PROTOCOL</td><td>0.440</td></tr>
+<tr><td>16:41:06</td><td>102</td><td>ATTACK_PROTOCOL</td><td>0.540</td></tr>
+<tr><td>16:41:06</td><td>109</td><td>ATTACK_PROTOCOL</td><td>0.580</td></tr>
+<tr><td>16:41:07</td><td>116</td><td>ATTACK_PROTOCOL</td><td>0.560</td></tr>
+<tr><td>16:41:07</td><td>125</td><td>ATTACK_PROTOCOL</td><td>0.440</td></tr>
+<tr><td>16:41:07</td><td>132</td><td>ATTACK_PROTOCOL</td><td>0.514</td></tr>
+<tr><td>16:41:07</td><td>139</td><td>ATTACK_APPLICATION</td><td>0.479</td></tr>
+<tr><td>16:41:07</td><td>146</td><td>ATTACK_APPLICATION</td><td>0.600</td></tr>
+<tr><td>16:41:07</td><td>153</td><td>ATTACK_APPLICATION</td><td>0.500</td></tr>
+<tr><td>16:41:07</td><td>161</td><td>ATTACK_APPLICATION</td><td>0.480</td></tr>
+<tr><td>16:41:07</td><td>168</td><td>ATTACK_APPLICATION</td><td>0.540</td></tr>
+<tr><td>16:41:07</td><td>175</td><td>ATTACK_APPLICATION</td><td>0.458</td></tr></tbody>
+  </table>
+</body>
+</html>
