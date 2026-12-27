@@ -1,12 +1,5 @@
-"""
-IDS detection model package — Module 3 (ML)
+"""Module 3: feature reduction and online machine learning."""
+from ids.models.feature_reduction import FeatureReducer
+from ids.models.online_detector import OnlineDDoSDetector
 
-Exports:
-    OnlineDDoSDetector   — numpy incremental SGD detector
-    FeatureReducer       — mutual-information feature selection
-"""
-
-from .feature_reduction import FeatureReducer
-from .online_detector import OnlineDDoSDetector
-
-__all__ = ["OnlineDDoSDetector", "FeatureReducer"]
+__all__ = ['FeatureReducer', 'OnlineDDoSDetector']
