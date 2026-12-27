@@ -93,12 +93,17 @@ class OnlineDDoSDetector:
         X_sel = self._select(X)
         if not self.is_fitted:
             self._standardise(X_sel, fit=True)
+            self.is_fitted = True
         X_std = self._standardise(X_sel)
         n = len(X_std)
         for i in range(n):
-            self.learn_one(X_std[i].reshape(1, -1), int(y[i]))
-        self.is_fitted = True
-        self.n_samples_seen += n
+            x = X_std[i].reshape(1, -1)
+            yi = int(y[i])
+            proba = self._predict_proba(x)[0]
+            error = proba - yi
+            self.weights -= self.learning_rate * error * x[0]
+            self.bias -= self.learning_rate * error
+            self.n_samples_seen += 1
 
     def reset(self):
         """Reset model for full reinitialization after confirmed drift."""
