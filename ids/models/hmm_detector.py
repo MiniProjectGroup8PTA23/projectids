@@ -233,18 +233,19 @@ class GaussianHMM:
         alpha = np.zeros((n_samples, self.n_states))
         log_likelihood = 0.0
 
-        # t = 0
-        alpha[0] = self.pi * np.exp(log_b[0] - log_b[0].max())
-        alpha[0] /= alpha[0].sum() + 1e-12
+        for t in range(n_samples):
+            # alpha_t[j] ∝ sum_i alpha_{t-1}[i] * A[i,j] * b_j(x_t)
+            prior = self.pi if t == 0 else alpha[t - 1] @ self.A
+            # Work in log space and rescale by the largest term, so that a
+            # sample far from every state cannot underflow all states to zero.
+            with np.errstate(divide="ignore"):
+                log_a = np.log(prior) + log_b[t]
+            peak = log_a.max()
+            scaled = np.exp(log_a - peak)
+            total = scaled.sum()
+            alpha[t] = scaled / total
+            log_likelihood += float(peak + np.log(total))
 
-        for t in range(1, n_samples):
-            # alpha_t[j] = sum_i alpha_{t-1}[i] * A[i,j] * b_j(x_t)
-            prev = alpha[t - 1] @ self.A  # shape (n_states,)
-            alpha[t] = prev * np.exp(log_b[t])
-            alpha[t] /= alpha[t].sum() + 1e-12
-
-        # log likelihood via scaling factors (approximate)
-        log_likelihood = float(np.sum(np.log(alpha.sum(axis=1) + 1e-12)))
         return alpha, log_likelihood
 
     def viterbi(self, X: np.ndarray) -> np.ndarray:

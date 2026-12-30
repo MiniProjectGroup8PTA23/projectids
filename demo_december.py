@@ -77,10 +77,12 @@ def main() -> None:
     n_batches = (len(X) - n_warm) // batch_size
     print(f"\nStreaming {n_batches} batches of {batch_size} flows each...\n")
 
+    # Row ranges match generate_synthetic(): drift starts at 40% and 70%.
+    first, second = int(len(X) * 0.4), int(len(X) * 0.7)
     attack_phases = [
-        (n_warm, n_warm + 1200, "PHASE 1 — BENIGN/DDoS"),
-        (n_warm + 1200, n_warm + 3000, "PHASE 2 — DRIFT (pattern shift)"),
-        (n_warm + 3000, len(X), "PHASE 3 — DRIFT (benign also shifts)"),
+        (0, first, "PHASE 1 — BENIGN/DDoS"),
+        (first, second, "PHASE 2 — DRIFT (pattern shift)"),
+        (second, len(X), "PHASE 3 — DRIFT (benign also shifts)"),
     ]
 
     def get_phase(start: int) -> str:
