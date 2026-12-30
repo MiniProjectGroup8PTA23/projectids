@@ -123,6 +123,8 @@ class GaussianHMM:
     covariances: np.ndarray = field(default_factory=lambda: np.zeros((N_STATES, 0)))
     fitted: bool = False
     feature_names: Optional[list[str]] = None
+    # States that have seen data. The others can never be predicted.
+    trained: np.ndarray = field(default_factory=lambda: np.ones(N_STATES, dtype=bool))
 
     def __post_init__(self) -> None:
         if self.n_features > 0 and not self.fitted:
@@ -144,13 +146,16 @@ class GaussianHMM:
             + np.sum(diff * diff / var)
         ))
 
-    def _emission_log_probs(self, X: np.ndarray) -> np.ndarray:
+    def _emission_log_probs(self, X: np.ndarray,
+                            features: Optional[np.ndarray] = None) -> np.ndarray:
         """Log emission probabilities: shape (n_samples, n_states)."""
         n_samples = X.shape[0]
-        log_b = np.zeros((n_samples, self.n_states))
-        for k in range(self.n_states):
+        log_b = np.full((n_samples, self.n_states), -np.inf)
+        cols = slice(None) if features is None else features
+        for k in np.flatnonzero(self.trained):
             for i in range(n_samples):
-                log_b[i, k] = self._gaussian_log_prob(X[i], self.means[k], self.covariances[k])
+                log_b[i, k] = self._gaussian_log_prob(
+                    X[i], self.means[k][cols], self.covariances[k][cols])
         return log_b
 
     def fit(self, X: np.ndarray, labels: Optional[np.ndarray] = None,
@@ -180,9 +185,13 @@ class GaussianHMM:
         self.n_features = X.shape[1]
         self.feature_names = feature_names
         self._init_parameters()
+        self.trained = np.ones(self.n_states, dtype=bool)
 
         if labels is not None:
             labels = np.asarray(labels)
+            self.trained = np.array([np.any(labels == k)
+                                     for k in range(self.n_states)])
+            self.pi = np.zeros(self.n_states)
             for k in range(self.n_states):
                 mask = labels == k
                 if np.any(mask):
@@ -212,7 +221,31 @@ class GaussianHMM:
         self.fitted = True
         return self
 
-    def forward(self, X: np.ndarray) -> tuple[np.ndarray, float]:
+    def partial_fit(self, X: np.ndarray, labels: np.ndarray,
+                    rate: float = 0.5) -> "GaussianHMM":
+        """Move each state present in ``labels`` toward this batch's statistics.
+
+        ``rate`` is the weight of the new batch (0 keeps the old model, 1
+        replaces it). Variance includes the shift between old and new means.
+        """
+        X = np.asarray(X, dtype=float)
+        labels = np.asarray(labels)
+        for k in np.unique(labels):
+            rows = X[labels == k]
+            mean, var = rows.mean(axis=0), rows.var(axis=0) + 1e-6
+            if not self.trained[k]:
+                self.means[k], self.covariances[k] = mean, var
+                self.trained[k] = True
+                continue
+            blended = (1 - rate) * self.means[k] + rate * mean
+            self.covariances[k] = (
+                (1 - rate) * (self.covariances[k] + (self.means[k] - blended) ** 2)
+                + rate * (var + (mean - blended) ** 2))
+            self.means[k] = blended
+        return self
+
+    def forward(self, X: np.ndarray,
+                features: Optional[np.ndarray] = None) -> tuple[np.ndarray, float]:
         """
         Forward algorithm.
 
@@ -228,7 +261,7 @@ class GaussianHMM:
             raise RuntimeError("HMM not fitted. Call fit() first.")
         X = np.asarray(X, dtype=float)
         n_samples = X.shape[0]
-        log_b = self._emission_log_probs(X)
+        log_b = self._emission_log_probs(X, features)
 
         alpha = np.zeros((n_samples, self.n_states))
         log_likelihood = 0.0
@@ -248,7 +281,8 @@ class GaussianHMM:
 
         return alpha, log_likelihood
 
-    def viterbi(self, X: np.ndarray) -> np.ndarray:
+    def viterbi(self, X: np.ndarray,
+                features: Optional[np.ndarray] = None) -> np.ndarray:
         """
         Viterbi decoding: most likely hidden state sequence.
 
@@ -261,7 +295,7 @@ class GaussianHMM:
             raise RuntimeError("HMM not fitted. Call fit() first.")
         X = np.asarray(X, dtype=float)
         n_samples = X.shape[0]
-        log_b = self._emission_log_probs(X)
+        log_b = self._emission_log_probs(X, features)
 
         delta = np.zeros((n_samples, self.n_states))
         psi = np.zeros((n_samples, self.n_states), dtype=int)

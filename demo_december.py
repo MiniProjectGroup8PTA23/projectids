@@ -95,6 +95,7 @@ def main() -> None:
     print("-" * 78)
 
     key_events = []
+    counts = {}  # phase -> [tp, fn, fp, tn]
 
     for b in range(n_batches):
         start = n_warm + b * batch_size
@@ -105,6 +106,13 @@ def main() -> None:
         result = detector.detect_batch(X_batch, batch_id=b)
 
         phase_label = get_phase(start)
+        pred = np.isin(detector.last_path, [2, 3, 4, 5])
+        c = counts.setdefault(phase_label, [0, 0, 0, 0])
+        for i, m in enumerate([(pred & (y_batch == 1)), (~pred & (y_batch == 1)),
+                               (pred & (y_batch == 0)), (~pred & (y_batch == 0))]):
+            c[i] += int(m.sum())
+        # Learn only after scoring, so no flow is scored with its own label.
+        detector.learn_batch(X_batch, y_batch)
         p_str = f"{result.p_attack:.3f}"
         adapted_mark = "YES" if result.adapted else "no"
 
@@ -134,6 +142,10 @@ def main() -> None:
     print(f"  Total adaptations: {report['adaptation_count']}")
     print(f"  Adaptations by type: {report['adaptations_by_type']}")
     print(f"  Attacker strategy:   {report['attacker_strategy']['strategy']}")
+    print("  Detection by phase (synthetic data, scored before learning):")
+    for name, (tp, fn, fp, tn) in counts.items():
+        print(f"    {name:<36} recall {tp / max(tp + fn, 1):.1%}   "
+              f"false positives {fp / max(fp + tn, 1):.1%}")
     if key_events:
         print(f"\n  Key events ({len(key_events)}):")
         for ev in key_events[:10]:

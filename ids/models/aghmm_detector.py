@@ -147,7 +147,7 @@ class AGHMMDetector:
 
     def setup(self) -> "AGHMMDetector":
         """Initialize all sub-components with default parameters."""
-        self.hmm = GaussianHMM(n_features=self.subset_size,
+        self.hmm = GaussianHMM(n_features=self.n_features,
                                feature_names=None)
         self.lifecycle = DetectionLifecycle(
             confirm_batches=self.confirm_batches,
@@ -191,10 +191,8 @@ class AGHMMDetector:
             self.setup()
         assert self.hmm is not None
         assert self.feature_selector is not None
-        # Subset warm-up data with a fixed seed so HMM sees consistent features
-        warmup_subset = self.feature_selector.select(0)
-        X_sub = X[:, warmup_subset]
-        self.hmm.fit(X_sub, y, feature_names=feature_names)
+        # Fit on every feature; each batch then uses its own subset of them.
+        self.hmm.fit(X, y, feature_names=feature_names)
         self.fitted = True
         return self
 
@@ -230,7 +228,7 @@ class AGHMMDetector:
         X_sub = X_batch[:, feature_subset]
 
         # 2. HMM forward pass on subset
-        alpha, _ = self.hmm.forward(X_sub)
+        alpha, _ = self.hmm.forward(X_sub, feature_subset)
         idx_to_name = {2: "ATTACK_VOLUMETRIC", 3: "ATTACK_PROTOCOL",
                        4: "ATTACK_APPLICATION", 5: "ATTACK_REFLECTION"}
         p_by_type_named: dict[str, float] = {}
@@ -239,7 +237,8 @@ class AGHMMDetector:
         p_attack = float(alpha[:, ATTACK_STATE_IDXS].sum(axis=1).mean())
 
         # 3. Viterbi state prediction
-        path = self.hmm.viterbi(X_sub)
+        path = self.hmm.viterbi(X_sub, feature_subset)
+        self.last_path = path
         pred_label = int(np.isin(path, ATTACK_STATE_IDXS).any())
         pred_type_idx = int(path[-1]) if len(path) > 0 else -1
         pred_type: Optional[str] = None
@@ -305,6 +304,30 @@ class AGHMMDetector:
         )
         self.detection_history.append(result)
         return result
+
+    def learn_batch(self, X: np.ndarray, y: np.ndarray,
+                    rate: float = 0.5) -> None:
+        """Learn from a labelled batch. Call it after ``detect_batch``.
+
+        ``y`` is binary (0 benign, 1 DDoS). Each DDoS flow updates whichever
+        trained attack state explains it best.
+        """
+        if not self.fitted:
+            raise RuntimeError("Detector not fitted. Call fit_warmup() first.")
+        assert self.hmm is not None
+        X = np.asarray(X, dtype=float)
+        y = np.asarray(y)
+        states = np.full(len(y), BENIGN_IDX)
+        attack = y == 1
+        known = [k for k in ATTACK_STATE_IDXS if self.hmm.trained[k]]
+        if attack.any():
+            if not known:
+                known = [ATTACK_VOLUMETRIC_IDX]
+                states[attack] = known[0]
+            else:
+                log_b = self.hmm._emission_log_probs(X[attack])
+                states[attack] = np.array(known)[log_b[:, known].argmax(axis=1)]
+        self.hmm.partial_fit(X, states, rate)
 
     def get_report(self) -> dict:
         """Return an audit report suitable for documentation/march report."""

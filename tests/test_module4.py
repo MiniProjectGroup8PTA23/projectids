@@ -3,6 +3,9 @@ import unittest
 
 import numpy as np
 
+from ids.data.generate_synthetic import generate_synthetic
+from ids.data.preprocess import normalise_minmax
+from ids.models.aghmm_detector import AGHMMDetector
 from ids.models.hmm_detector import GaussianHMM
 
 
@@ -17,6 +20,28 @@ class TestForward(unittest.TestCase):
         alpha, log_likelihood = hmm.forward(probe)
         np.testing.assert_allclose(alpha.sum(axis=1), 1.0)
         self.assertTrue(np.isfinite(log_likelihood))
+
+
+class TestDrift(unittest.TestCase):
+    def check(self, subset_size):
+        np.random.seed(0)
+        X, y, _ = generate_synthetic(n_samples=10000, seed=42)
+        X = normalise_minmax(X)[0]
+        states = y[:1000] * 2  # benign -> 0, DDoS -> one attack state
+        d = AGHMMDetector(n_features=20, subset_size=subset_size)
+        d.fit_warmup(X[:1000], states)
+        hits = []
+        for start in range(1000, 10000, 50):
+            d.detect_batch(X[start:start + 50])
+            hits.append((d.last_path >= 2) == (y[start:start + 50] == 1))
+            d.learn_batch(X[start:start + 50], y[start:start + 50])
+        self.assertGreater(np.concatenate(hits[60:]).mean(), 0.95)
+
+    def test_detects_after_drift_with_all_features(self):
+        self.check(20)
+
+    def test_detects_after_drift_with_rotating_subset(self):
+        self.check(15)
 
 
 class TestPipelineNames(unittest.TestCase):
