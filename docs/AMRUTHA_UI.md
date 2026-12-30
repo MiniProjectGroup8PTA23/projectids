@@ -1,149 +1,60 @@
-# Module 2 — SOC Dashboard UI, Visualization and Integration
+# Module 2: SOC Dashboard UI, Visualization and Integration
 
-> **Branch:** `amrutha-work`  
-> **Owner:** Amrutha Sivani T.B (PTA23CC015)  
-> **Repository:** MiniProjectGroup8PTA23/projectids  
-> **Based on:** `main` (empty branch, ready for implementation)
+Owner: Amrutha Sivani T.B (PTA23CC015). Branch: `amrutha-work`.
 
----
+## Run
 
-## Overview
-
-Module 2 owns the **SOC dashboard, visualization, and integration**. The responsibility is to present detection results, drift events, and adaptation events to a security analyst in real time, and to produce test reports for evaluation.
-
-This branch is currently **empty**. All December deliverables below need to be implemented here.
-
----
-
-## December Deliverables
-
-### 1. Terminal Dashboard (`ids/dashboard/terminal_dashboard.py`)
-
-**Text-based SOC dashboard** for the December presentation (no `streamlit` dependency — guaranteed to run on any machine).
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│              SOC DASHBOARD — DDoS ONLINE IDS (Module 2)         │
-├─────────────────────────────────────────────────────────────────┤
-│ THREAT BANNER           [THREAT DETECTED — ADAPTATION ACTIVE]   │
-├─────────────────────────────────────────────────────────────────┤
-│ Batches processed       180                                     │
-│ Adaptations triggered   24                                      │
-│ Drift events            10                                      │
-│ Running accuracy        99.85% (179/180)                        │
-├─────────────────────────────────────────────────────────────────┤
-│ Batch   Phase                      State          Pred Type     │
-│ 6       PHASE 1 — BENIGN/DDoS      ALARM           ATTACK_PROTO  │
-│ 7       PHASE 1 — BENIGN/DDoS      CONFIRM         -             │
-│ 8       PHASE 1 — BENIGN/DDoS      ADAPT           ATTACK_PROTO  │ YES  0.500
-│ ...
-│
-│ RECENT ADAPTATION ALERTS:                                       │
-│  [16:46:45] Batch 8     Type: ATTACK_PROTOCOL   P(ATTACK): 0.500│
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### 2. HTML Report Export
-
-`dashboard.export_html("ids/dashboard/soc_report.html")` — exports the current dashboard state as a standalone HTML report for documentation and viva presentation.
-
-**Report sections:**
-- Threat banner (normal / threat)
-- Metrics cards (batches processed, adaptations, drift events, accuracy)
-- Recent activity table (batch, phase, state, pred type, adapted, P(ATTACK))
-- Adaptation alerts table (time, batch, type, P(ATTACK))
-
----
-
-## Interface Contract: What Module 2 Receives from `ids`
-
-```python
-result = ids.detect_batch(X_batch, batch_id)
-
-# UI module consumes all DetectionResult fields:
-result.batch_id           # int — batch counter
-result.predicted_label    # int — 0 = benign/probing, 1 = attack
-result.predicted_type     # str or None — attack type name
-result.state              # DetectionState — WARMUP/MONITOR/ALARM/CONFIRM/ADAPT/COOLDOWN
-result.p_attack           # float — P(any ATTACK)
-result.p_by_type          # dict[str, float] — P per attack type
-result.adapted            # bool — whether adaptation fired
-result.adapted_type       # str or None — which attack type triggered it
-```
-
-### Drift Module Output (also consumed by UI)
-
-```python
-drift_event = {
-    "batch_id": int,
-    "timestamp": str,
-    "attack_type": str,
-    "p_values": dict,
-    "ks_statistic": float,
-    "drift_confirmed": bool,
-    "adapt_recommended": bool,
-}
-```
-
----
-
-## Suggested File Structure
-
-```
-ids/dashboard/
-├── __init__.py              # Package exports
-├── terminal_dashboard.py    # Terminal SOC dashboard + HTML report export
-└── testing.py               # Test cases, confusion matrix, metrics computation (optional)
-```
-
-**Note:** `terminal_dashboard.py` already exists on `sidharth-work` (commit c09e5da) as a reference implementation. You can copy/adapt it here.
-
----
-
-## Testing
-
-Suggested test cases for Module 2:
-
-| Test | Description |
-|------|-------------|
-| UI-01 | Dashboard renders all metrics correctly |
-| UI-02 | Threat banner shows alert during attack |
-| UI-03 | HTML report exports without errors |
-| UI-04 | Adaptation alerts are logged correctly |
-| UI-05 | Accuracy calculation matches ground truth |
-
----
-
-## Git Workflow for This Branch
+From the repository root:
 
 ```bash
-# On amrutha-work
-git checkout amrutha-work
-
-# Implement dashboard code
-git add ids/dashboard/
-git commit -m "Add SOC dashboard terminal UI + HTML export"
-
-# Push (only when told to)
-git push origin amrutha-work
+pip install -r requirements.txt
+streamlit run ids/dashboard/app.py
+python -m unittest tests.test_module2 -v
 ```
 
----
+## What it is
 
-## Integration Points
+A dashboard that **replays a recorded dataset** through `StreamRunner`. It is not
+connected to a live network. The only data in the repository is synthetic.
 
-### With Module 4 (IDS — Sidharth)
-- Consumes: all `DetectionResult` fields from `ids.detect_batch()`
-- `p_attack` → threat level display
-- `predicted_type` → attack type in dashboard
-- `adapted` / `adapted_type` → adaptation alert
+| Tab | Shows |
+|---|---|
+| Overview | Predicted benign and attack flows, attack probability |
+| Detection | Confusion matrix, precision, recall, false positive rate |
+| Concept drift | KSWIN and ADWIN status, feature-profile shift |
+| Features | ExtraTrees top-20 ranking, shift heatmap |
+| Alerts and export | Alerts, audit log, CSV and JSON downloads |
+| Compare | Baseline and proposed retraining |
 
-### With Module 1 (Drift — Abhinandh)
-- Consumes: `drift_confirmed`, `drift_event` from drift module
-- Shows drift detection events in alert timeline
-- Shows KS statistic values
+## Files (`ids/dashboard/`)
 
-### With Module 3 (ML — Kartik)
-- Consumes: accuracy, F1, precision, recall metrics from ML module
-- Displays running accuracy in dashboard metrics
-- Shows confusion matrix in HTML report
+| File | Purpose |
+|---|---|
+| `app.py` | Layout and controls |
+| `data_adapter.py` | Only file that calls other modules |
+| `components.py`, `theme.py`, `charts.py` | Appearance |
+| `export.py` | Downloads |
+| `terminal_dashboard.py` | Earlier text dashboard, unchanged |
+
+## Behaviour to know
+
+- The threshold slider rescores stored probabilities, so the replay is not
+  restarted. Training and drift detection do not depend on the threshold.
+- The banner follows the model's predictions, not the dataset labels.
+- Only the selected detector triggers retraining. The other one only watches.
+- The audit log lasts for one browser session. Export it to keep it.
+
+## Limits to state in the report
+
+- The synthetic classes are very easy to separate, so 100% accuracy is not
+  evidence of real detection performance.
+- The drift signal uses true labels, so it is not unsupervised.
+- KSWIN is not seeded, so alarm counts differ between runs.
+- The feature selector is fitted on rows that are replayed later.
+- There is no live packet capture.
+
+## For integration
+
+If another module's interface changes, update `data_adapter.py`. It depends on
+`StreamRunner`, `StreamConfig`, `KSWINDriftDetector`, `ADWINDriftDetector` and
+`FeatureReducer`.
