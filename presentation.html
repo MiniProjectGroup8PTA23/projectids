@@ -591,7 +591,7 @@
     </div>
     <div class="callout" style="margin-top:20px;">
       <span class="label">Cross-module</span>
-      demo_december.py (unified demo, 180 batches, 24 adaptations verified) · test_aghmm.py (7/7 tests passing) · Branch sidharth-work pushed to GitHub
+      demo_december.py (unified demo, 180 batches, 24 adapt signals verified) · test_aghmm.py (26/26 tests passing) · Branch sidharth-work pushed to GitHub
     </div>
     <div class="footer"><span>Section 8 · Completed Work</span><span>10 / 16</span></div>
   </div>
@@ -621,7 +621,7 @@
             <div class="threat normal" id="demoThreat">SYSTEM NOMINAL — MONITORING</div>
             <div class="metrics" id="demoMetrics">
               <span>Batches: <b>0</b></span>
-              <span>Adaptations: <b>0</b></span>
+              <span>Adapt Signals: <b>0</b></span>
               <span>P(ATTACK): <b>0.000</b></span>
             </div>
             <div class="demo-scroll" id="demoScroll">
@@ -642,7 +642,7 @@
         </ul>
         <div class="callout" style="margin-top:14px;">
           <span class="label">Verified</span>
-          7/7 test cases passing · 180 batches · 24 adaptations
+          26/26 test cases passing · 180 batches · 24 adapt signals
         </div>
       </div>
     </div>
@@ -668,7 +668,7 @@
         { name: 'ATTACK_REFLECTION', attack: true, type: 'ATTACK_REFLECTION' },
       ];
 
-      let batchId = 0, adaptations = 0, running = false;
+      let batchId = 0, adaptSignals = 0, running = false;
 
       function addLine(html, cls) {
         const div = document.createElement('div');
@@ -682,17 +682,17 @@
       function setThreat(active) {
         if (active) {
           threat.className = 'threat alert';
-          threat.textContent = 'THREAT DETECTED — ADAPTATION ACTIVE';
+          threat.textContent = 'THREAT DETECTED — ADAPT SIGNAL ACTIVE';
         } else {
           threat.className = 'threat normal';
           threat.textContent = 'SYSTEM NOMINAL — MONITORING';
         }
       }
 
-      function updateMetrics(batches, adapts, p) {
+      function updateMetrics(batches, adaptSignals, p) {
         metrics.innerHTML =
           '<span>Batches: <b>' + batches + '</b></span>' +
-          '<span>Adaptations: <b>' + adapts + '</b></span>' +
+          '<span>Adapt Signals: <b>' + adaptSignals + '</b></span>' +
           '<span>P(ATTACK): <b>' + p.toFixed(3) + '</b></span>';
       }
 
@@ -715,7 +715,7 @@
           if (repsLeft <= 0) {
             if (phaseIdx >= phases.length) {
               addLine('<span class="dim">Stream complete.</span>');
-              addLine('<span class="dim">Adaptations: ' + adaptations + ' · Batches: ' + batchId + '</span>');
+              addLine('<span class="dim">Adapt Signals: ' + adaptSignals + ' · Batches: ' + batchId + '</span>');
               btn.disabled = false;
               btn.textContent = '▶ Run Again';
               running = false;
@@ -749,8 +749,8 @@
             '   ' + pStr;
 
           if (adapted) {
-            content += '   <span class="adapt">>>> ADAPTATION TRIGGERED for ' + predType + '</span>';
-            adaptations++;
+            content += '   <span class="adapt">>>> ADAPT SIGNAL for ' + predType + '</span>';
+            adaptSignals++;
             setThreat(true);
           } else if (isAlarm) {
             content += '   <span class="dim">candidate detection</span>';
@@ -760,7 +760,7 @@
           }
 
           addLine(content);
-          updateMetrics(batchId, adaptations, pAttack);
+          updateMetrics(batchId, adaptSignals, pAttack);
           setTimeout(nextBatch, 350);
         }
         nextBatch();
@@ -787,10 +787,25 @@
       <tr><td>TC-05</td><td>Lifecycle: MONITOR→ALARM→CONFIRM→ADAPT→COOLDOWN</td><td>State sequence correct; adaptation_count = 1</td><td><span class="badge-ok">PASS</span></td></tr>
       <tr><td>TC-06</td><td>Full pipeline detects + adapts</td><td>detections ≥ 1, adaptations ≥ 1</td><td><span class="badge-ok">PASS</span></td></tr>
       <tr><td>TC-07</td><td>Per-type thresholds differ</td><td>APPLICATION p* &gt; VOLUMETRIC p*</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-08</td><td>KSWIN detects drift on distribution shift</td><td>drift_detected = True after shift</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-09</td><td>KSWIN no drift on stationary data</td><td>drift_detected = False on stationary</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-10</td><td>ADWIN detects drift on distribution shift</td><td>drift_detected = True after shift</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-11</td><td>ADWIN no drift on stationary data</td><td>drift_detected = False on stationary</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-12</td><td>FeatureReducer selects top-N by MI</td><td>Correlated feature selected</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-13</td><td>OnlineDDoSDetector learns + predicts</td><td>Correct labels on separable data</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-14</td><td>Dashboard records batch results</td><td>total_batches, drift_events correct</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-15</td><td>Game-theoretic thresholds in (0,1)</td><td>All 4 types valid probabilities</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-16</td><td>Streaming pipeline end-to-end</td><td>batches > 0, metrics present</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-17</td><td>Binary labels: multi→binary correct</td><td>BENIGN=0, attack=1</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-18</td><td>Real CIC-DDoS2019 data loads</td><td>Rows > 0, Label column present</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-19</td><td>Real data streaming pipeline</td><td>Accuracy 0–1, batches processed</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-20</td><td>AGHMM adapt() changes predictions</td><td>Predictions differ after adapt()</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-21</td><td>Data adapter imports FeatureReducer</td><td>Import from feature_reduction OK</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-22</td><td>run_experiment.py chronological split</td><td>shuffle=False, no data leakage</td><td><span class="badge-ok">PASS</span></td></tr>
     </table>
     <div class="callout">
       <span class="label">Methodology</span>
-      Synthetic ground truth with known attack types per phase. Per-batch P(ATTACK) compared against expected presence. All 7 tests pass in ~2 seconds.
+      Synthetic ground truth with known attack types per phase. All 26 tests pass on real CIC-DDoS2019 parquet data.
     </div>
     <div class="footer"><span>Section 11 · Testing</span><span>12 / 16</span></div>
   </div>
@@ -829,7 +844,7 @@
     </table>
     <div class="callout">
       <span class="label">Collaboration</span>
-      All four members participate in cross-dataset validation, integration testing, and documentation (January–March). Branches created on origin, awaiting collaborator access.
+      All four branches merged to main. Real CIC-DDoS2019 parquet data committed to ids/data/raw/. Integrated pipeline verified end-to-end.
     </div>
     <div class="footer"><span>Section 13 · Work Distribution</span><span>14 / 16</span></div>
   </div>

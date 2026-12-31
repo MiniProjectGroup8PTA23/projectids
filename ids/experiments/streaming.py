@@ -36,6 +36,11 @@ except ImportError:
     ADWINDriftDetector = DriftConfirmation = DriftEvaluator = KSWINDriftDetector = None
 
 try:
+    from ids.drift.feature_importance_monitor import FeatureImportanceMonitor
+except ImportError:
+    FeatureImportanceMonitor = None
+
+try:
     from ids.models.online_detector import OnlineDDoSDetector
 except ImportError:
     OnlineDDoSDetector = None
@@ -217,8 +222,9 @@ class StreamRunner:
                 else reducer.transform(X)
             self.feature_names = names
             self.selected_features = list(reducer.selected_names)
-        except (ImportError, ModuleNotFoundError):
-            # Fall back to synthetic data when pandas is not available
+        except (ImportError, ModuleNotFoundError, FileNotFoundError):
+            # Fall back to synthetic data when pandas is unavailable
+            # or the data directory has no loadable files
             from ids.data.generate_synthetic import generate_synthetic
             X, y, names = generate_synthetic(
                 n_samples=self.config.max_rows, seed=42)
@@ -245,11 +251,35 @@ class StreamRunner:
         self.n_train = cut
         self.n_batches = len(self.X_stream) // self.config.batch_size
 
+        # ---- Feature reduction on WARMUP DATA ONLY (no future leakage) -------
+        if self.config.cache_dir:
+            cache_path = str(
+                Path(self.config.cache_dir) /
+                f'feature_reducer_n{self.config.n_features}.pkl'
+            )
+            reducer = FeatureReducer.load_or_fit(
+                cache_path, X_train, y_train, names,
+                n_features=self.config.n_features,
+            )
+        else:
+            reducer = FeatureReducer(n_features=self.config.n_features)
+            reducer.fit(X_train, y_train, names)
+
+        X_train = reducer.fit_transform(X_train, y_train, names) if not self.config.cache_dir \
+            else reducer.transform(X_train)
+        X_stream_red = reducer.transform(self.X_stream)
+        self.X_stream = X_stream_red
+        self.feature_names = names
+        self.selected_features = list(reducer.selected_names)
+
+        # Recompute dimensions after feature reduction
+        self.n_features_actual = X_train.shape[1]
+
         self.baseline_means = X_train.mean(axis=0)
         self.baseline_stds = X_train.std(axis=0) + 1e-8
 
         self.model = OnlineDDoSDetector(
-            n_features=X.shape[1],
+            n_features=self.n_features_actual,
             learning_rate=self.config.learning_rate)
         self.model.learn_batch(X_train, y_train)
 
@@ -257,13 +287,18 @@ class StreamRunner:
         if self.config.detector_type == 'adwin':
             self.drift_detector = ADWINDriftDetector(
                 delta=self.config.adwin_delta,
-                n_features=X.shape[1])
+                n_features=self.n_features_actual)
         else:
             self.drift_detector = KSWINDriftDetector(
-                n_features=X.shape[1],
+                n_features=self.n_features_actual,
                 alpha=self.config.kswin_alpha,
                 window_size=self.config.kswin_window,
                 stat_size=self.config.kswin_stat)
+
+        # ---- Feature Importance Monitor (UME_CDD) --------------------------
+        self.feature_importance_monitor = FeatureImportanceMonitor(
+            n_features=self.n_features_actual,
+            window_size=max(10, self.config.kswin_window))
 
         self.confirmer = DriftConfirmation(
             persistence_threshold=1 if self.config.mode == 'baseline'
@@ -280,18 +315,20 @@ class StreamRunner:
 
     # ------------------------------------------------------------- drift logic
 
-    def _profile(self, X: np.ndarray, y: np.ndarray) -> np.ndarray:
+    def _profile(self, X: np.ndarray, y: np.ndarray, preds: np.ndarray) -> np.ndarray:
         """UME_CDD-style importance profile from the warmup baseline.
 
         Combines how far each feature's mean has moved away from the baseline in
         baseline standard deviations with how strongly it currently separates the
-        classes, then normalizes to sum to one.
+        predicted classes, then normalizes to sum to one.
+        Uses model predictions (not true labels) so the drift signal is
+        usable in production where true labels are unknown.
         """
         shifts = (np.abs(X.mean(axis=0) - self.baseline_means)
                   / self.baseline_stds)
         for j in range(X.shape[1]):
             if X[:, j].std() > 0:
-                shifts[j] += abs(np.corrcoef(X[:, j], y)[0, 1])
+                shifts[j] += abs(np.corrcoef(X[:, j], preds)[0, 1])
         total = shifts.sum()
         return shifts / total if total > 0 else np.full(X.shape[1], 1 / X.shape[1])
 
@@ -314,10 +351,18 @@ class StreamRunner:
         thresh = getattr(cfg, 'threshold', 0.50)
         preds = (scores >= thresh).astype(int)
 
-        profile = self._profile(X_batch, y_batch)
+        profile = self._profile(X_batch, y_batch, preds)
         drift = self.drift_detector.update(profile)
         alarmed = drift['drift_detected']
         distance = drift['profile_distance']
+
+        # Update feature importance monitor (UME_CDD shadow signal)
+        fim_profile = self.feature_importance_monitor.update(
+            X_batch, y_batch,
+            model_score_fn=lambda X_w, y_w: float(
+                (np.array([self.model.predict_one(x) for x in X_w]) == y_w).mean()
+            ))
+
         confirmed = self.confirmer.update(alarmed)
 
         adapted = False

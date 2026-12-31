@@ -329,6 +329,22 @@ class AGHMMDetector:
                 states[attack] = np.array(known)[log_b[:, known].argmax(axis=1)]
         self.hmm.partial_fit(X, states, rate)
 
+    def adapt(self, X: np.ndarray, y: np.ndarray,
+              rate: float = 1.0) -> None:
+        """Full model reset + relearn after confirmed drift.
+
+        Resets the HMM transition matrix to uniform and re-fits emission
+        parameters on the current batch with a high learning rate, so the
+        model's predictions change measurably after adaptation.
+        """
+        if not self.fitted:
+            raise RuntimeError("Detector not fitted. Call fit_warmup() first.")
+        assert self.hmm is not None
+        # Reset transition matrix to uniform (erase old attack patterns)
+        self.hmm.A = np.full((N_STATES, N_STATES), 1.0 / N_STATES)
+        # Re-fit on the adaptation batch with high learning rate
+        self.learn_batch(X, y, rate=rate)
+
     def get_report(self) -> dict:
         """Return an audit report suitable for documentation/march report."""
         return {

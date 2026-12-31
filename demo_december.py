@@ -112,7 +112,12 @@ def main() -> None:
                                (pred & (y_batch == 0)), (~pred & (y_batch == 0))]):
             c[i] += int(m.sum())
         # Learn only after scoring, so no flow is scored with its own label.
-        detector.learn_batch(X_batch, y_batch)
+        # On confirmed drift: full reset + relearn (adaptation).
+        # Otherwise: passive online learn_batch.
+        if result.adapted:
+            detector.adapt(X_batch, y_batch, rate=1.0)
+        else:
+            detector.learn_batch(X_batch, y_batch)
         p_str = f"{result.p_attack:.3f}"
         adapted_mark = "YES" if result.adapted else "no"
 
@@ -139,8 +144,8 @@ def main() -> None:
     print("DECEMBER SUMMARY — MODULE 4 (IDS ENGINE)")
     print("=" * 78)
     print(f"  Batches processed: {report['batches_processed']}")
-    print(f"  Total adaptations: {report['adaptation_count']}")
-    print(f"  Adaptations by type: {report['adaptations_by_type']}")
+    print(f"  Total adapt signals: {report['adaptation_count']}")
+    print(f"  Adapt signals by type: {report['adaptations_by_type']}")
     print(f"  Attacker strategy:   {report['attacker_strategy']['strategy']}")
     print("  Detection by phase (synthetic data, scored before learning):")
     for name, (tp, fn, fp, tn) in counts.items():

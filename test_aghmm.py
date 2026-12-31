@@ -262,6 +262,20 @@ def test_drift_kswin_detector() -> None:
     print("PASS: test_drift_kswin_detector")
 
 
+def test_drift_kswin_no_drift_on_stationary() -> None:
+    """KSWINDriftDetector should NOT flag drift on stationary data."""
+    from ids.drift import KSWINDriftDetector
+    det = KSWINDriftDetector(n_features=1, alpha=0.05, stat_size=5)
+    drift_detected = False
+    # Feed stationary data for many batches
+    for _ in range(30):
+        result = det.update([0.5 + np.random.RandomState(42).normal(0, 0.01)])
+        if result["drift_detected"]:
+            drift_detected = True
+    assert drift_detected is False, "KSWIN should not flag drift on stationary data"
+    print("PASS: test_drift_kswin_no_drift_on_stationary")
+
+
 def test_drift_adwin_detector() -> None:
     """ADWINDriftDetector should flag drift on a distribution shift."""
     from ids.drift import ADWINDriftDetector
@@ -277,6 +291,20 @@ def test_drift_adwin_detector() -> None:
             drift_detected = True
     assert drift_detected is True, "ADWIN should detect drift on large shift"
     print("PASS: test_drift_adwin_detector")
+
+
+def test_drift_adwin_no_drift_on_stationary() -> None:
+    """ADWINDriftDetector should NOT flag drift on stationary data."""
+    from ids.drift import ADWINDriftDetector
+    det = ADWINDriftDetector(n_features=1, delta=0.01)
+    drift_detected = False
+    # Feed stationary data for many batches
+    for _ in range(30):
+        result = det.update([0.5 + np.random.RandomState(42).normal(0, 0.01)])
+        if result["drift_detected"]:
+            drift_detected = True
+    assert drift_detected is False, "ADWIN should not flag drift on stationary data"
+    print("PASS: test_drift_adwin_no_drift_on_stationary")
 
 
 def test_feature_reducer() -> None:
@@ -386,6 +414,46 @@ def test_preprocess_binary_labels() -> None:
     print("PASS: test_preprocess_binary_labels")
 
 
+def test_real_data_loads() -> None:
+    """Real CIC-DDoS2019 parquet files load through load_cic_ddos2019."""
+    from ids.data.preprocess import load_cic_ddos2019
+    import os
+    raw_dir = os.path.join(os.path.dirname(__file__), 'ids', 'data', 'raw')
+    if not os.path.isdir(raw_dir):
+        print("SKIP: test_real_data_loads (no raw data dir)")
+        return
+    df = load_cic_ddos2019(raw_dir, max_rows_per_file=1000)
+    assert len(df) > 0, "Should load real data"
+    assert 'Label' in df.columns, "Should have Label column"
+    print(f"  Loaded {len(df)} rows, {df.shape[1]} columns from real CIC-DDoS2019")
+    print("PASS: test_real_data_loads")
+
+
+def test_real_data_streaming() -> None:
+    """Streaming pipeline runs end-to-end on real CIC-DDoS2019 parquet data."""
+    from ids.experiments.streaming import StreamConfig, StreamRunner
+    import os
+    raw_dir = os.path.join(os.path.dirname(__file__), 'ids', 'data', 'raw')
+    if not os.path.isdir(raw_dir):
+        print("SKIP: test_real_data_streaming (no raw data dir)")
+        return
+    cfg = StreamConfig(
+        data_dir=raw_dir,
+        batch_size=250,
+        warmup_batches=4,
+        max_rows=20000,
+        mode='proposed',
+    )
+    runner = StreamRunner(cfg)
+    batches = runner.run()
+    assert len(batches) > 0, "Should process real data batches"
+    s = runner.summary()
+    assert 0.0 <= s['mean_accuracy'] <= 1.0
+    print(f"  Real data: {len(batches)} batches, acc={s['mean_accuracy']:.4f}, "
+          f"adaptations={runner.n_adaptations}")
+    print("PASS: test_real_data_streaming")
+
+
 if __name__ == "__main__":
     test_hmm_detects_all_four_attack_types()
     test_binary_prediction_no_false_positives_on_benign()
@@ -401,11 +469,15 @@ if __name__ == "__main__":
     test_run_experiment_imports()
     test_train_multi_version_imports()
     test_drift_kswin_detector()
+    test_drift_kswin_no_drift_on_stationary()
     test_drift_adwin_detector()
+    test_drift_adwin_no_drift_on_stationary()
     test_feature_reducer()
     test_online_detector()
     test_dashboard_update()
     test_game_theoretic_thresholds()
     test_streaming_pipeline_end_to_end()
     test_preprocess_binary_labels()
+    test_real_data_loads()
+    test_real_data_streaming()
     print("\nALL TESTS PASSED")

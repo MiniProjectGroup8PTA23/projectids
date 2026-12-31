@@ -34,8 +34,8 @@ DETECTORS = ('kswin', 'adwin')
 RUNNER_THRESHOLD = 0.5
 
 PRESETS = {
-    'Synthetic sample (in repository)': DATA_DIR / 'synthetic_ddos.csv',
-    'Parquet shards (ids/data/manageable_versions)': DATA_DIR / 'manageable_versions',
+    'Synthetic sample (in repository)': DATA_DIR / 'generate_synthetic.py',
+    'Parquet shards (CIC-DDoS2019)': DATA_DIR / 'raw',
     'Raw CSV files (ids/data/real_csv)': DATA_DIR / 'real_csv',
 }
 
@@ -70,7 +70,13 @@ def describe_source(path) -> DataSource:
     """
     p = Path(path)
     if p.is_file():
-        files = [p] if p.suffix in ('.csv', '.parquet') else []
+        if p.suffix in ('.csv', '.parquet'):
+            files = [p]
+        elif p.name == 'generate_synthetic.py':
+            # Synthetic generator — available, no files to list
+            return DataSource(str(p), (), True, '')
+        else:
+            files = []
     elif p.is_dir():
         files = sorted(p.glob('*.parquet'))
         if not files:

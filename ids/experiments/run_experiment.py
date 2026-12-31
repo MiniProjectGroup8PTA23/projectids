@@ -109,10 +109,10 @@ class OnlineIDSExperiment:
         X_red = reducer.fit_transform(X, y_bin, feature_names)
         print(f"  Selected: {reducer.selected_names}")
         
-        # 4. Split into initial training + stream
-        X_train, X_stream, y_train, y_stream = train_test_split(
-            X_red, y_bin, test_size=0.7, random_state=42, stratify=y_bin
-        )
+        # 4. Split into initial training + stream (chronological, no shuffle)
+        split_idx = int(len(X_red) * 0.3)
+        X_train, X_stream = X_red[:split_idx], X_red[split_idx:]
+        y_train, y_stream = y_bin[:split_idx], y_bin[split_idx:]
         
         # 5. Initial training
         print("\n[4/6] Initial model training...")
