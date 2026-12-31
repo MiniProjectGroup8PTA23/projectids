@@ -386,6 +386,10 @@ class StreamRunner:
         self.history.append(report)
         return report
 
+    def run(self, max_batches: int | None = None) -> list[BatchReport]:
+        """Alias for :meth:`run_to_end`."""
+        return self.run_to_end(max_batches=max_batches)
+
     def run_to_end(self, max_batches: int | None = None) -> list[BatchReport]:
         """Drain the stream, optionally stopping early."""
         out = []
