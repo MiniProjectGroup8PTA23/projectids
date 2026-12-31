@@ -158,16 +158,16 @@ def load_cic_ddos2019(
     max_rows_per_file: int | None = None,
 ) -> pd.DataFrame:
     """
-    Load CIC-DDoS2019 CSV files from a directory.
+    Load CIC-DDoS2019 CSV or Parquet files from a directory.
 
-    Reads all CSV files recursively from ``data_dir``, concatenates them,
-    and optionally samples or limits rows. Returns a single DataFrame with
-    raw column names as found in the files.
+    Reads all CSV and Parquet files recursively from ``data_dir``,
+    concatenates them, and optionally samples or limits rows. Returns a single
+    DataFrame with raw column names as found in the files.
 
     Parameters
     ----------
     data_dir : str | Path
-        Directory containing raw CSV files.
+        Directory containing raw CSV or Parquet files.
     sample_frac : float
         Fraction of rows to sample (0 < sample_frac <= 1). Default 1.0.
     max_rows_per_file : int | None
@@ -182,12 +182,19 @@ def load_cic_ddos2019(
 
     data_path = Path(data_dir)
     csv_files = sorted(data_path.rglob("*.csv"))
-    if not csv_files:
-        raise FileNotFoundError(f"No CSV files found in {data_path}")
+    parquet_files = sorted(data_path.rglob("*.parquet"))
+    all_files = csv_files + parquet_files
+    if not all_files:
+        raise FileNotFoundError(f"No CSV or Parquet files found in {data_path}")
 
     frames = []
     for f in csv_files:
         df = pd.read_csv(f, nrows=max_rows_per_file, low_memory=False)
+        frames.append(df)
+    for f in parquet_files:
+        df = pd.read_parquet(f)
+        if max_rows_per_file is not None:
+            df = df.head(max_rows_per_file)
         frames.append(df)
 
     if not frames:
