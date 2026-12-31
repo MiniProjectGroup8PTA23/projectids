@@ -249,7 +249,7 @@ class StreamRunner:
         self.baseline_stds = X_train.std(axis=0) + 1e-8
 
         self.model = OnlineDDoSDetector(
-            n_features=self.config.n_features,
+            n_features=X.shape[1],
             learning_rate=self.config.learning_rate)
         self.model.learn_batch(X_train, y_train)
 
@@ -257,10 +257,10 @@ class StreamRunner:
         if self.config.detector_type == 'adwin':
             self.drift_detector = ADWINDriftDetector(
                 delta=self.config.adwin_delta,
-                n_features=self.config.n_features)
+                n_features=X.shape[1])
         else:
             self.drift_detector = KSWINDriftDetector(
-                n_features=self.config.n_features,
+                n_features=X.shape[1],
                 alpha=self.config.kswin_alpha,
                 window_size=self.config.kswin_window,
                 stat_size=self.config.kswin_stat)
