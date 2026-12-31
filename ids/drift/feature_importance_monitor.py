@@ -114,6 +114,7 @@ class DriftConfirmation:
         """
         if self.cooldown_counter > 0:
             self.cooldown_counter -= 1
+            self.confirmed = False
             return False
 
         if drift_detected:
@@ -126,6 +127,7 @@ class DriftConfirmation:
             self.cooldown_counter = self.cooldown_batches
             self.consecutive_detections = 0
             return True
+        self.confirmed = False
         return False
 
     def reset(self):
