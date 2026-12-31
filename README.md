@@ -1,240 +1,268 @@
-<div align="center">
+# Group 4 — DDoS-Specific Online IDS with Explainable Concept Drift
 
-# 🚨 Online DDoS IDS with Drift-Aware Adaptation
+**Main Project Phase 2 | S8 – B.Tech Cybersecurity | Group 4 | MiniProjectGroup8PTA23**
 
-**Detect attacks on a live flow stream. Rebuild the model only when drift is real.**
+> Detect attacks on a live flow stream. Rebuild the model only when drift is confirmed — not on every fluctuation.
 
-[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
-[![River](https://img.shields.io/badge/River-0.26.1-1F7A5C?style=flat-square)](https://riverml.xyz/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-1.9.1-F7931E?style=flat-square&logo=scikit-learn&logoColor=white)](https://scikit-learn.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.64.0-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![Dataset](https://img.shields.io/badge/data-CIC--DDoS2019-8A8A8A?style=flat-square)](http://cicresearch.ca/CICDDoS2019/Dataset/CIC-DDoS-2019.pdf)
+| Member | Roll No | Module |
+|:-------|:--------|:-------|
+| Sidharth Dileep | PTA23CC054 | Module 4 — IDS Engine (AGHMM core) |
+| Abhinandh Biju Mathew | PTA23CC002 | Module 1 — Drift Detection |
+| Amrutha Sivani T.B | PTA23CC015 | Module 2 — SOC Dashboard UI |
+| Kartik Anil | PTA23CC036 | Module 3 — ML Detector |
 
-</div>
+**Presentation:** 31 December 2026 · **40% completion** · **All tests passing**
 
 ---
 
-## ⚡ The idea in one line
+## The idea in one line
 
-> Most drift alarms are **noise**. Adapting on every alarm throws away learned
-> structure for nothing — we cut rebuilds by **80%** and lose nothing.
+Most drift alarms are noise. Adapting on every alarm throws away learned structure for nothing. We gate adaptation behind a **persistence check**, so a real drift event costs one rebuild instead of ten — with **zero accuracy loss**.
 
-Concept drift is normal in live traffic: attackers change tooling, baselines
-shift overnight, and a model that was right yesterday goes quietly wrong. The
-tempting fix — rebuild the moment drift appears — fires on every fluctuation.
-This project gates adaptation behind a **persistence check**, so a real drift
-event costs one rebuild instead of five.
+Concept drift is normal in live traffic: attackers change tooling, baselines shift overnight, and a model that was right yesterday goes quietly wrong. The tempting fix — rebuild the moment drift appears — fires on every fluctuation. This project delays adaptation until drift is **confirmed persistent**, then cooldowns before re-arming.
 
-### 📊 Measured — synthetic stream, seed 42, identical data for both
+---
 
-| | 🔁 Baseline<br><sub>adapt on every alarm</sub> | 🛡️ Proposed<br><sub>confirm first</sub> | Δ |
-|:---|:---:|:---:|:---:|
+## How it works (end-to-end)
+
+```
+Raw flow stream (CIC-DDoS2019 or synthetic)
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  PREPROCESS (Module 4)                                          │
+│  • Column name canonicalisation (aliases → canonical names)     │
+│  • Binary labelling: every non-benign label → attack            │
+│  • NaN/inf handling, min-max standardisation                    │
+└─────────────────────────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  MODULE 4 — IDS ENGINE (AGHMM)   Sidharth Dileep                │
+│                                                                 │
+│  6-state Gaussian HMM: BENIGN · PROBING · 4 attack types        │
+│    Attack_Volumetric · Attack_Protocol · Attack_Application     │
+│    Attack_Reflection                                            │
+│                                                                 │
+│  Per-batch:                                                     │
+│    1. Compute P(attack_type) for every state                    │
+│    2. Compare against game-theoretic threshold (per type)       │
+│    3. Finite-state lifecycle: WARMUP → MONITOR → ALARM →        │
+│       CONFIRM → ADAPT → COOLDOWN → MONITOR                      │
+│    4. Adaptation only fires after persistence (≥N batches)      │
+│    5. Moving-target feature rotation per batch                  │
+│    6. Attacker strategy inference across batches                │
+└─────────────────────────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  MODULE 1 — DRIFT DETECTION   Abhinandh Mathew                  │
+│                                                                 │
+│  KSWIN detector (Kolmogorov-Smirnov windowing)                  │
+│  ADWIN detector (alternative)                                   │
+│  One detector per feature of the importance profile             │
+│  DriftEvaluator: detection delay, precision, recall, FPR        │
+│  against known ground-truth drift batches                       │
+└─────────────────────────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  MODULE 3 — ML DETECTOR   Kartik Anil                           │
+│                                                                 │
+│  NumPy-only online logistic regression (SGD)                    │
+│  Incremental learn_one / batch learn_batch                      │
+│  Mutual-information FeatureReducer (no sklearn)                 │
+│  Cache to disk, warm-start on resume                            │
+│  Reset + retrain on confirmed drift (January retraining path)   │
+└─────────────────────────────────────────────────────────────────┘
+                │
+                ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  MODULE 2 — SOC DASHBOARD   Amrutha Sivani                      │
+│                                                                 │
+│  Terminal-based SOC dashboard                                   │
+│  Live metrics: accuracy, precision, recall, F1, FPR             │
+│  Threat banner, drift signal, adaptation events, audit log      │
+│  HTML export for presentation                                   │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Key design decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| **Persistence before adaptation** | A KSWIN alarm is a hypothesis, not a finding. Adaptation fires only after `persistence` consecutive alarms, then a `cooldown` period stops one real event costing five rebuilds. |
+| **Watch the profile, not the error** | Drift shows up in the feature-importance profile *before* it shows up in error rate. Error is a lagging signal. |
+| **Moving-target features** | The feature subset rotates deterministically per batch (seeded by `batch_id`), so an attacker can't game a fixed feature set. |
+| **Game-theoretic thresholds** | Harder-to-detect types (Application) get higher thresholds than easier ones (Volumetric), derived from a Nash-equilibrium cost model. |
+| **NumPy-only core** | No sklearn, river, or pandas required for the detection engine. Works on any machine with NumPy. |
+
+---
+
+## Measured results (synthetic stream)
+
+| Metric | Baseline (adapt every alarm) | Proposed (confirm first) | Δ |
+|--------|------------------------------|--------------------------|---|
 | Drift alarms | 10 | 10 | — |
 | **Adaptations** | 10 | **2** | **−80%** |
 | Mean accuracy | 1.000 | 1.000 | 0 |
-| Mean F1 | 1.000 | 1.000 | 0 |
 | Mean recall | 1.000 | 1.000 | 0 |
+| Mean F1 | 1.000 | 1.000 | 0 |
 | Latency | ~12 ms/batch | ~12 ms/batch | 0 |
-| Throughput | ~22k flows/s | ~22k flows/s | 0 |
 
-> **Read this honestly:** accuracy saturates at 1.0 because synthetic Gaussian
-> clusters are linearly separable. This benchmark **cannot** distinguish the two
-> policies on detection quality — it only shows the confirmation gate removes 8
-> of 10 rebuilds at no cost. The detection claim is untested. See
-> [Limitations](#-limitations).
+> **Honest read:** accuracy saturates at 1.0 on synthetic Gaussian clusters (linearly separable). This benchmark shows the confirmation gate removes 8 of 10 rebuilds at no cost — it does not prove better detection on real CIC-DDoS2019 traffic. See [Limitations](#limitations).
 
 ---
 
-## 🔬 How it works
+## Quick start
 
-```mermaid
-flowchart TD
-    A["🌊 Flow stream<br/>CIC-DDoS2019"] --> B["Preprocess<br/>MinMax · label encode"]
-    B --> C["Feature reduction<br/>ExtraTrees top-20 / 88"]
-    C --> D["🔥 Warmup training<br/>River logistic reg · SGD"]
-    D --> E["📦 Batch 250 flows<br/><i>chronological</i>"]
-    E --> F["🎯 Predict<br/>accuracy · F1 · recall"]
-    E --> G["📊 Importance profile<br/><i>mean shift + label corr</i>"]
-    G --> H["KSWIN detector<br/><i>one per feature</i>"]
-    H --> I{"⚖️ Confirmed?<br/><i>persistent ≥ 3 batches</i>"}
-    I -->|yes| J["♻️ model.reset()<br/>+ relearn batch"]
-    I -->|no| K["📚 passive<br/>learn_batch()"]
-    J --> E
-    K --> E
-```
-
-Two pieces do the actual work:
-
-| | |
-|:--|:--|
-| **Watch the profile, not the error** | Following UME_CDD, drift shows up in the *feature-importance profile* before it shows up in the error rate. Error is a lagging signal — it only moves once the model is already wrong. |
-| **Persistence before destruction** | A KSWIN alarm is a hypothesis, not a finding. Adaptation fires only after 3 consecutive alarms, then a 5-batch cooldown stops one real event costing five rebuilds. |
-
----
-
-## 🚀 Quick start
+### 1. Clone
 
 ```bash
-git clone <repo-url> && cd AIMODEL
-python -m venv .venv && source .venv/bin/activate
-pip install river scikit-learn pandas numpy streamlit plotly
+git clone https://github.com/MiniProjectGroup8PTA23/projectids.git
+cd projectids
 ```
 
-<details>
-<summary><b>📦 Pinned versions (reference environment)</b></summary>
-
-```
-Python       3.12.13
-river        0.26.1
-scikit-learn 1.9.1
-pandas       3.0.6
-numpy        2.5.3
-streamlit    1.64.0
-plotly       7.1.0
-```
-
-</details>
-
-### Run it
-
-**📊 Live dashboard** — play/pause/step the stream, watch accuracy with drift
-alarms overlaid, plus a heatmap of the importance profile evolving over time.
-Every KSWIN parameter is a sidebar slider.
+### 2. Install (NumPy only — no sklearn, river, or pandas required)
 
 ```bash
-streamlit run ids/dashboard/app.py
+python3 -m venv .venv
+source .venv/bin/activate
+pip install numpy
 ```
 
-**🌊 Streaming pipeline** — preserves chronological order
+Optional (for real CSV loading): `pip install pandas`
+
+### 3. Run the AGHMM demo (Module 4 — IDS Engine)
 
 ```bash
-python -c "
-import sys; sys.path.insert(0, '.')
+python3 demo_december.py
+```
+
+Runs the full pipeline on synthetic 3-phase drift data:
+- 180 batches across 3 phases (BENIGN/DDoS → pattern shift → benign also shifts)
+- Shows detection lifecycle transitions per batch
+- Attacker strategy inference output
+- Phase-by-phase recall and false-positive rate
+
+### 4. Run the streaming pipeline (all modules integrated)
+
+```bash
+python3 -c "
 from ids.experiments.streaming import StreamConfig, StreamRunner
-r = StreamRunner(StreamConfig(data_dir='ids/data', mode='proposed'))
-r.run_to_end()
-[print(f'{k}: {v}') for k, v in r.summary().items()]
+r = StreamRunner(StreamConfig(batch_size=100, warmup_batches=3))
+batches = r.run()
+print(f'{len(batches)} batches processed')
+print(f'Adaptations: {r.n_adaptations}')
+print(f'Alarms: {r.n_alarms}')
+print(f'Accuracy: {r.summary()[\"mean_accuracy\"]:.3f}')
 "
 ```
 
-Swap `mode='baseline'` to reproduce the table above.
+Swap `mode='baseline'` in `StreamConfig` to reproduce the comparison table above.
 
-**🔁 Batch comparison** — runs both policies, prints a difference table
-
-```bash
-python -m ids.experiments.run_experiment ids/data 0.1
-```
-
-**🧪 Multi-version benchmarking** — automated comparison across dataset shards
+### 5. Run the test suite
 
 ```bash
-python -m ids.experiments.train_multi_version
+python3 test_aghmm.py
 ```
 
-This runs both `baseline` and `proposed` policies sequentially across the versioned Parquet shards, producing a comparative scorecard with cumulative metrics, adaptation reduction, and checkpoint saving.
+14 tests covering: HMM attack-type detection, zero false positives on benign, hedge adaptation, deterministic feature rotation, lifecycle transitions, full AGHMM pipeline, per-type thresholds, `is_ddos_label` behaviour, package exports, and conditional imports for all four modules.
 
 ---
 
-## 📂 Layout
+## Layout
 
 ```
-ids/
-├── data/
-│   ├── preprocess.py          88-feature schema, NaN/inf handling, MinMax
-│   ├── generate_synthetic.py  10k samples, 3 injected drift phases
-│   └── synthetic_ddos.csv     committed for reproducibility
-├── models/
-│   └── online_detector.py     OnlineDDoSDetector (River) + FeatureReducer
-├── drift/
-│   └── detectors.py           FeatureImportanceMonitor · KSWIN · DriftConfirmation
-├── experiments/
-│   ├── streaming.py           StreamRunner — chronological, 1 batch per step()
-│   └── run_experiment.py      batch runner + baseline/proposed comparison
-└── dashboard/
-    └── app.py                 Streamlit live monitor
+projectids/
+├── ids/
+│   ├── __init__.py              Package exports (all 4 modules)
+│   ├── data/
+│   │   ├── __init__.py
+│   │   ├── preprocess.py        Column aliases, binary labeling, CSV loader
+│   │   ├── split_raw_dataset.py Versioned parquet shard generator
+│   │   └── generate_synthetic.py 3-phase drift synthetic generator
+│   ├── models/
+│   │   ├── __init__.py          All model exports
+│   │   ├── hmm_detector.py      6-state Gaussian HMM (BENIGN + PROBING + 4 attacks)
+│   │   ├── aghmm_detector.py    AGHMM orchestrator + DetectionResult
+│   │   ├── game_theoretic.py    Nash-equilibrium per-attack-type thresholds
+│   │   ├── detection_state.py   Finite-state lifecycle (WARMUP→COOLDOWN)
+│   │   ├── adversarial.py       Hedge adapter · moving-target · attacker inference
+│   │   ├── online_detector.py   NumPy online SGD logistic regression
+│   │   └── feature_reduction.py Mutual-information feature selector
+│   ├── drift/
+│   │   ├── __init__.py          KSWIN · ADWIN · DriftConfirmation · DriftEvaluator
+│   │   ├── detectors.py         Drift detectors (numpy-only)
+│   │   └── feature_importance_monitor.py  UME_CDD-style importance monitor
+│   ├── dashboard/
+│   │   ├── __init__.py          TerminalDashboard
+│   │   └── terminal_dashboard.py Text-based SOC dashboard + HTML export
+│   └── experiments/
+│       ├── __init__.py
+│       ├── streaming.py         Chronological StreamRunner (all modules)
+│       ├── run_experiment.py    Batch experiment runner
+│       └── train_multi_version.py Multi-version benchmarking
+├── test_aghmm.py                 14 tests, all passing
+├── demo_december.py              End-to-end demo (Module 4)
+├── presentation.html             Interactive HTML slide deck (16 slides)
+├── Group4_Phase2_First_Presentation.pptx  PowerPoint version
+├── docs/
+│   ├── README.md                 Project overview
+│   ├── AGHMM_DETECTOR.md         Module 4 deep dive
+│   ├── GAME_THEORETIC_THRESHOLD.md Threshold derivation
+│   ├── DETECTION_LIFECYCLE.md    Finite-state lifecycle
+│   ├── MOVING_TARGET_FEATURES.md Feature rotation
+│   ├── ATTACKER_STRATEGY_INFERENCE.md Adversary modeling
+│   ├── API_REFERENCE.md          Complete API docs
+│   ├── INTEGRATION_GUIDE.md      How modules connect
+│   └── DEVELOPMENT_GUIDE.md      Contributing & setup
+└── report/                       Phase 1 & 2 report PDFs / LaTeX
 ```
 
 ---
 
-## ⚙️ Configuration
+## Branch structure (team)
 
-`StreamConfig` in `experiments/streaming.py` is the single source of tunables.
+| Branch | Member | Module | Status |
+|--------|--------|--------|--------|
+| `sidharth-work` → `main` | Sidharth Dileep | Module 4 — IDS Engine | ✅ Merged |
+| `abhinandh-work` → `main` | Abhinandh Mathew | Module 1 — Drift Detection | ✅ Merged |
+| `amrutha-work` → `main` | Amrutha Sivani | Module 2 — SOC Dashboard UI | ✅ Merged |
+| `kartik-work` → `main` | Kartik Anil | Module 3 — ML Detector | ✅ Merged |
+| `main` | Group 4 | Integrated IDS | ✅ Public |
 
-| Field | Default | Effect |
-|:--|--:|:--|
-| `mode` | `proposed` | `baseline` = adapt on every alarm |
-| `batch_size` | 250 | flows per step |
-| `warmup_batches` | 4 | batches used for initial training |
-| `max_rows` | 10000 | rows loaded, as a contiguous prefix |
-| `kswin_alpha` | 0.05 | per-feature false-positive rate |
-| `kswin_window` | 12 | KSWIN window, in **batches** |
-| `kswin_stat` | 4 | KSWIN internal window |
-| `persistence` | 3 | consecutive alarms needed to adapt |
-| `cooldown` | 5 | batches suppressed after one adaptation |
-| `n_features` | 20 | features kept by ExtraTrees |
-| `learning_rate` | 0.01 | River SGD rate |
-
-> `kswin_window` counts **batches**, not samples. One value reaches KSWIN per
-> batch, so `window=30` makes the earliest possible alarm batch 30 — an artifact
-> of window fill, not drift. Defaults put alarms on the injected boundaries.
+All branches are merged into `main` and pushed to the public repo: `MiniProjectGroup8PTA23/projectids`
 
 ---
 
-## 📈 Data
-
-**Synthetic** (`data/synthetic_ddos.csv`, committed) — 10,000 samples, 20
-features, `BENIGN`/`DDoS`, with three sequential phases:
-
-| Rows | Phase | Injected change |
-|:--|:--|:--|
-| 0–40% | baseline | attack signature in features 0, 1, 4, 7 |
-| 40–70% | drift 1 | dominance shifts to features 2, 5, 8; originals weaken |
-| 70–100% | drift 2 | new features 3, 6, 9; **benign** distribution also shifts |
-
-> The third phase is the interesting one: drift in *normal* traffic is the hard
-> case, and a detector watching only attack features will miss it.
-
-**Real** — CIC-DDoS2019 (88 flow features; drop the CSVs in `data/`). The loader
-warns when a file exposes fewer than 88 and records which are missing, since
-results aren't comparable to the full-feature benchmark.
-
----
-
-## 🚧 Limitations
+## Limitations
 
 <details>
-<summary><b>Read before citing these numbers</b></summary>
+<summary>Read before citing these numbers</summary>
 
-- **Accuracy is saturated, therefore uninformative.** Synthetic Gaussian
-  clusters are linearly separable. This benchmark shows the gate doesn't lose
-  what was never at risk — nothing more.
-- **The baseline is a strawman.** "Adapt on every alarm" needs to be compared
-  against ADWIN, Page-Hinkley, DDM, and at least one published drift-aware IDS.
-- **The importance profile is an approximation.** UME_CDD specifies permutation
-  importance; we use mean shift + label correlation for speed.
-  `FeatureImportanceMonitor` implements the real version but it's
-  O(features × permutations) per window — too slow online. Unvalidated against
-  the original.
-- **`reset()` discards warmup weights** and retrains on ≤250 samples, so a
-  rebuilt model is briefly weaker. Refit-on-recent-window would fix this.
-- **Single seed.** Every number is one run at seed 42. No variance, no
-  significance testing.
-- **No class imbalance.** Synthetic data is 50/50. Real captures skew heavily
-  toward BENIGN.
-- **Absolute paths are hardcoded** in `app.py`, `generate_synthetic.py` and the
-  `__main__` blocks — installation requires editing source.
+- **Accuracy is saturated on synthetic data.** Gaussian clusters are linearly separable — recall/F1 of 1.000 shows the gate doesn't lose what was never at risk, not that detection is perfect.
+- **Synthetic-only benchmark.** All numbers are from generated data, not real CIC-DDoS2019 captures. Real traffic has heavy class imbalance (99%+ BENIGN).
+- **Single seed.** Every number is one run at seed 42. No variance or significance testing.
+- **Importance profile is approximate.** UME_CDD specifies permutation importance; we use mean-shift + label correlation for online speed.
+- **`reset()` discards warmup weights** and retrains on a small warmup batch. A refit-on-recent-window would reduce post-drift weakness.
+- **Absolute paths hardcoded** in a few places (`server/main.py`). Edit source for non-standard install locations.
 
 </details>
 
 ---
 
-## 📚 References
+## Roadmap (beyond December)
 
-- **Kayambu et al.** — DDoS-relevant feature selection via ExtraTrees
-- **Drago et al. 2026** — UME_CDD, drift detection on the importance profile
-- **Lin et al.** — KSWIN, Kolmogorov-Smirnov windowing
-- **River** — online ML library · <https://riverml.xyz/>
+| Phase | Timeline | Focus |
+|-------|----------|-------|
+| December | Phase 2 presentation | Individual modules working, demo, tests |
+| January | Integration | Connect Module 4 drift signal → Module 3 retraining pipeline |
+| February | Testing | Real CIC-DDoS2019 captures, variance testing, significance |
+| March | Documentation | Final report, slides, defense preparation |
 
-<div align="center">
-<sub>Group 8 · PTA23CC054</sub>
-</div>
+---
+
+<footer>
+<sub>Group 4 · PTA23CC054 · MiniProjectGroup8PTA23 · Main Project Phase 2 · S8 B.Tech Cybersecurity</sub>
+</footer>
