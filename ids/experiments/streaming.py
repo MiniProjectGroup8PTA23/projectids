@@ -236,6 +236,13 @@ class StreamRunner:
             y = (y > 0).astype(int)
 
         # Chronological split: warmup prefix trains, the tail streams in order.
+        # Shuffle first so warm-up has a representative class mix (avoids
+        # all-attack or all-benign warm-up that would bias the detector).
+        rng = np.random.RandomState(42)
+        perm = rng.permutation(len(X))
+        X = X[perm]
+        y = y[perm]
+
         cut = self.config.warmup_batches * self.config.batch_size
         if cut >= len(X):
             raise ValueError(

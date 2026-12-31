@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import deque
 from typing import Optional
 
+import math
 import numpy as np
 
 from .feature_importance_monitor import DriftConfirmation, FeatureImportanceMonitor
@@ -24,11 +25,14 @@ class _KSWINDriftDetector:
         self.alpha = alpha
         self.window_size = window_size
         self.stat_size = stat_size
+        # Two-sample KS critical value: c(alpha) * sqrt((n+m)/(n*m))
+        # with n=m=stat_size, c(0.05) ≈ 1.36
+        self.critical_value = 1.36 * math.sqrt(2.0 / stat_size)
         self._ref: deque = deque(maxlen=stat_size)
         self._cur: deque = deque(maxlen=stat_size)
 
     def update(self, value: float) -> bool:
-        """Feed one value. Returns True if KS statistic exceeds alpha."""
+        """Feed one value. Returns True if KS statistic exceeds critical value."""
         self._cur.append(value)
         if len(self._cur) < self.stat_size:
             self._ref.append(value)
@@ -39,7 +43,7 @@ class _KSWINDriftDetector:
         ref = np.array(self._ref)
         cur = np.array(self._cur)
         stat = self._ks_stat(ref, cur)
-        if stat > self.alpha:
+        if stat > self.critical_value:
             self._ref.append(self._cur.popleft())
             return True
         return False
@@ -100,18 +104,23 @@ class ADWINDriftDetector:
     ADWIN-based drift detector on feature-importance profiles.
     Drop-in replacement for KSWINDriftDetector with identical dict interface.
 
-    Uses a looser delta per feature (delta * n_features scaling) and requires
-    at least 2 features to alarm simultaneously, controlling false alarms
-    across the feature dimension.
+    Maintains a window per feature and compares the recent sub-window average
+    against the reference sub-window average (values before the recent window).
+    Uses a confidence bound: |recent_mean - ref_mean| >
+    z * ref_std * sqrt(1/len(recent) + 1/len(ref)) where
+    z = sqrt(2 * ln(1/delta)). This avoids the masking problem where recent
+    outliers inflate the overall standard deviation.
     """
 
     def __init__(self, delta: float = 0.002, n_features: int = 20,
-                 min_features: int = 2):
+                 min_features: int = 2, window_size: int = 50):
         self.delta = delta
-        self.per_feature_delta = delta / max(1, n_features)
+        self.z = math.sqrt(2.0 * math.log(1.0 / delta))
         self.n_features = n_features
-        self.min_features = min(min_features, n_features)  # cap at n_features
-        self.windows: list[deque] = [deque() for _ in range(n_features)]
+        self.min_features = min(min_features, n_features)
+        self.window_size = window_size
+        self.windows: list[deque] = [deque(maxlen=window_size)
+                                     for _ in range(n_features)]
         self.profile_history: list[np.ndarray] = []
         self.drift_count = 0
 
@@ -120,16 +129,23 @@ class ADWINDriftDetector:
         for j in range(min(self.n_features, len(profile))):
             val = float(profile[j])
             self.windows[j].append(val)
-            if len(self.windows[j]) < 10:
-                continue
             arr = np.array(self.windows[j])
+            # Need at least 15 values: 10 recent + 5 reference minimum
+            if len(arr) < 15:
+                continue
             recent = arr[-10:]
-            overall_mean = arr.mean()
+            reference = arr[:-10]
+            if len(reference) < 5:
+                continue
             recent_mean = recent.mean()
-            overall_std = arr.std() + 1e-12
-            if abs(recent_mean - overall_mean) > self.per_feature_delta * overall_std:
+            ref_mean = reference.mean()
+            ref_std = reference.std() + 1e-12
+            # Standard error of difference between two independent means
+            se = ref_std * math.sqrt(1.0 / len(recent) + 1.0 / len(reference))
+            threshold = self.z * se
+            if abs(recent_mean - ref_mean) > threshold:
                 drift_features.append(j)
-                self.windows[j] = deque([val])
+                self.windows[j] = deque([val], maxlen=self.window_size)
         drift_detected = len(drift_features) >= self.min_features
         return {
             "drift_detected": drift_detected,
