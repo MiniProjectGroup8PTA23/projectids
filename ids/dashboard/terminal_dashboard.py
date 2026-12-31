@@ -152,7 +152,7 @@ class TerminalDashboard:
   <h1>SOC Dashboard — DDoS Online IDS</h1>
   <p><em>Group 4 | Module 2 | Amrutha Sivani T.B (PTA23CC015) | {datetime.now():%Y-%m-%d %H:%M}</em></p>
 
-  <div class="banner {'threat' if self.alerts else 'normal'}>
+  <div class="banner {'threat' if self.alerts else 'normal'}">
     {'THREAT DETECTED — ADAPTATION ACTIVE' if self.alerts else 'SYSTEM NOMINAL — MONITORING'}
   </div>
 

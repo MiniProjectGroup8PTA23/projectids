@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
 
 from ids.drift.detectors import ADWINDriftDetector, KSWINDriftDetector  # noqa: E402
 from ids.experiments.streaming import StreamConfig, StreamRunner  # noqa: E402
-from ids.models.online_detector import FeatureReducer  # noqa: E402
+from ids.models.feature_reduction import FeatureReducer  # noqa: E402
 
 DATA_DIR = ROOT / 'ids' / 'data'
 N_FEATURES = 20
