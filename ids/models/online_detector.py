@@ -1,78 +1,114 @@
 """
-Online DDoS detection model with incremental learning and feature reduction.
+Module 3: Online DDoS detection (numpy-only).
+Group 4 | DDoS-Specific Online IDS with Explainable Concept Drift
+Member: Kartik Anil (PTA23CC036)
+
+NumPy-based incremental SGD logistic regression — no river dependency.
 """
+
+from __future__ import annotations
+
 import pickle
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
-from river import linear_model, preprocessing, metrics, optim
-
-# Re-exported so that `from ids.models.online_detector import FeatureReducer`
-# (used by the streaming and experiment scripts) keeps working.
-from ids.models.feature_reduction import FeatureReducer
-
-
-__all__ = ['OnlineDDoSDetector', 'FeatureReducer']
 
 
 class OnlineDDoSDetector:
-    """Online classifier for DDoS detection using River.
-    
-    Supports incremental learning (partial_fit) for adaptation after drift.
     """
-    
+    Online logistic regression classifier trained with incremental SGD.
+
+    Supports incremental learning (learn_one / learn_batch) so the model
+    adapts to streaming traffic without full retraining.
+    """
+
     def __init__(self, n_features: int, learning_rate: float = 0.01,
-                 feature_subset: list = None):
+                 feature_subset: list[int] | None = None):
         self.n_features = n_features
         self.feature_subset = feature_subset
         self.learning_rate = learning_rate
-        self._build()
-        self.is_fitted = False
+        self.weights = np.zeros(n_features)
+        self.bias = 0.0
+        self.x_mean = np.zeros(n_features)
+        self.x_std = np.ones(n_features)
         self.n_samples_seen = 0
         self.n_resets = 0
+        self.is_fitted = False
 
-    def _build(self):
-        self.model = preprocessing.StandardScaler() | linear_model.LogisticRegression(
-            optimizer=optim.SGD(lr=self.learning_rate)
-        )
-        
     def _select(self, X: np.ndarray) -> np.ndarray:
         if self.feature_subset is not None:
             return X[:, self.feature_subset]
         return X
-    
+
+    def _standardise(self, X: np.ndarray, fit: bool = False) -> np.ndarray:
+        if fit:
+            self.x_mean = X.mean(axis=0)
+            self.x_std = X.std(axis=0)
+            self.x_std = np.where(self.x_std == 0, 1.0, self.x_std)
+        return (X - self.x_mean) / self.x_std
+
+    def _sigmoid(self, z: np.ndarray) -> np.ndarray:
+        z = np.clip(z, -500, 500)
+        return 1.0 / (1.0 + np.exp(-z))
+
+    def _predict_proba(self, X: np.ndarray) -> np.ndarray:
+        z = X @ self.weights + self.bias
+        return self._sigmoid(z)
+
     def predict_one(self, x: np.ndarray) -> int:
         """Predict label for a single sample."""
         x_sel = self._select(x.reshape(1, -1))
         if not self.is_fitted:
             return 0
-        return int(self.model.predict_one(dict(enumerate(x_sel[0]))))
-    
+        proba = self._predict_proba(self._standardise(x_sel))[0]
+        return int(proba >= 0.5)
+
     def predict_proba_one(self, x: np.ndarray) -> dict:
         """Predict probability for a single sample."""
         x_sel = self._select(x.reshape(1, -1))
         if not self.is_fitted:
             return {0: 0.5, 1: 0.5}
-        return self.model.predict_proba_one(dict(enumerate(x_sel[0])))
-    
+        proba = float(self._predict_proba(self._standardise(x_sel))[0])
+        return {0: 1.0 - proba, 1: proba}
+
     def learn_one(self, x: np.ndarray, y: int):
-        """Incremental learning on a single sample."""
+        """Incremental learning on a single sample (SGD step)."""
         x_sel = self._select(x.reshape(1, -1))
-        self.model.learn_one(dict(enumerate(x_sel[0])), int(y))
-        self.is_fitted = True
+        if not self.is_fitted:
+            self._standardise(x_sel, fit=True)
+        x_std = self._standardise(x_sel)
+        y = int(y)
+        proba = self._predict_proba(x_std)[0]
+        error = proba - y
+        self.weights -= self.learning_rate * error * x_std[0]
+        self.bias -= self.learning_rate * error
         self.n_samples_seen += 1
-    
+        self.is_fitted = True
+
     def learn_batch(self, X: np.ndarray, y: np.ndarray):
         """Batch learning (for initial training or adaptation)."""
         X_sel = self._select(X)
-        for i in range(len(X_sel)):
-            self.model.learn_one(dict(enumerate(X_sel[i])), int(y[i]))
+        if not self.is_fitted:
+            self._standardise(X_sel, fit=True)
+        X_std = self._standardise(X_sel)
+        n = len(X_std)
+        for i in range(n):
+            x = X_std[i].reshape(1, -1)
+            yi = int(y[i])
+            proba = self._predict_proba(x)[0]
+            error = proba - yi
+            self.weights -= self.learning_rate * error * x[0]
+            self.bias -= self.learning_rate * error
         self.is_fitted = True
-        self.n_samples_seen += len(X_sel)
-    
+        self.n_samples_seen += len(X_std)
+
     def reset(self):
-        """Reset model (for full reinitialization after confirmed drift)."""
-        self._build()
+        """Reset model for full reinitialization after confirmed drift."""
+        self.weights = np.zeros(self.n_features)
+        self.bias = 0.0
+        self.x_mean = np.zeros(self.n_features)
+        self.x_std = np.ones(self.n_features)
         self.is_fitted = False
         self.n_resets += 1
 
@@ -83,7 +119,10 @@ class OnlineDDoSDetector:
             pickle.dump(self, f)
 
     @classmethod
-    def load(cls, path: str) -> 'OnlineDDoSDetector':
+    def load(cls, path: str) -> "OnlineDDoSDetector":
         """Restore model state from a pickle file."""
         with open(path, 'rb') as f:
             return pickle.load(f)
+
+
+__all__ = ["OnlineDDoSDetector"]
