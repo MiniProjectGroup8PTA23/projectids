@@ -4,17 +4,58 @@ Ties together preprocessing, feature reduction, drift detection, and
 confirmation-gated adaptation into a runnable pipeline.
 """
 import numpy as np
-import pandas as pd
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
 from pathlib import Path
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
-from sklearn.model_selection import train_test_split
+try:
+    from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score
+except ImportError:
+    accuracy_score = precision_score = recall_score = f1_score = roc_auc_score = None
+try:
+    from sklearn.model_selection import train_test_split
+except ImportError:
+    train_test_split = None
 import time
 import json
 from collections import defaultdict
 
 from ids.data.preprocess import load_cic_ddos2019, preprocess, get_binary_labels, DDOS_CORE_FEATURES
-from ids.models.online_detector import OnlineDDoSDetector, FeatureReducer
-from ids.drift.detectors import KSWINDriftDetector, DriftConfirmation, FeatureImportanceMonitor
+
+# Drift and model modules live on teammates' branches; import conditionally.
+try:
+    from ids.models.online_detector import OnlineDDoSDetector, FeatureReducer
+except ImportError:
+    OnlineDDoSDetector = FeatureReducer = None
+
+try:
+    from ids.drift.detectors import KSWINDriftDetector, DriftConfirmation, FeatureImportanceMonitor
+except ImportError:
+    KSWINDriftDetector = DriftConfirmation = FeatureImportanceMonitor = None
+
+
+def _require_pandas() -> None:
+    if pd is None:
+        raise ImportError(
+            "pandas is not installed. Install it to use run_experiment.py."
+        )
+
+
+def _require_model_modules() -> None:
+    if OnlineDDoSDetector is None:
+        raise ImportError(
+            "ids.models.online_detector is not available on this branch. "
+            "Checkout kartik-work (Module 3 - ML) to use the online detector."
+        )
+
+
+def _require_drift_modules() -> None:
+    if KSWINDriftDetector is None:
+        raise ImportError(
+            "ids.drift.detectors is not available on this branch. "
+            "Checkout abhinandh-work (Module 1 - Drift) to use drift detection."
+        )
 
 
 class OnlineIDSExperiment:
@@ -38,6 +79,9 @@ class OnlineIDSExperiment:
         
     def run(self):
         """Execute the full experiment."""
+        _require_model_modules()
+        _require_drift_modules()
+        _require_pandas()
         print("=" * 70)
         print("ONLINE DDoS IDS EXPERIMENT")
         print("=" * 70)
