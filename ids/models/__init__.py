@@ -1,17 +1,13 @@
 """
-IDS detection model package — Module 4 (IDS Engine)
-Group 4 | DDoS-Specific Online IDS with Explainable Concept Drift
-Member: Sidharth Dileep (PTA23CC054)
+IDS detection model package — Group 4.
 
-Exports:
-    AGHMMDetector        — Adversarial Game-Theoretic HMM orchestrator
-    DetectionResult      — output of detect_batch()
-    GaussianHMM          — 6-state HMM detector (BENIGN/PROBING/4 attack types)
-    GameTheoreticThreshold — per-type Nash-equilibrium adaptation threshold
-    HedgeThresholdAdapter  — online regret-minimizing threshold adapter
-    MovingTargetFeatureSelector — randomized feature subspace per batch
-    AttackerStrategyInference — infers attacker's mixed strategy
-    DetectionLifecycle   — finite-state lifecycle (WARMUP→COOLDOWN)
+Modules:
+    models.ghmm_detector      — Adversarial Game-Theoretic HMM (Module 4: Sidharth)
+    models.online_detector    — Online SGD detector (Module 3: Kartik Anil)
+    models.feature_reduction  — Mutual information feature selection (Module 3: Kartik Anil)
+    models.game_theoretic     — Game-theoretic adaptation threshold (Module 4: Sidharth)
+    models.detection_state    — Finite-state lifecycle (Module 4: Sidharth)
+    models.adversarial        — Hedge, moving target, attacker inference (Module 4: Sidharth)
 
 All modules are numpy/stdlib-only — no river, scikit-learn, or pandas required.
 """
@@ -27,6 +23,7 @@ from .detection_state import (
     DetectionLifecycle,
     DetectionState,
 )
+from .feature_reduction import FeatureReducer
 from .game_theoretic import (
     ALL_ATTACK_TYPES,
     AttackType,
@@ -47,9 +44,10 @@ from .hmm_detector import (
     STATES,
     State,
 )
+from .online_detector import OnlineDDoSDetector
 
 __all__ = [
-    # Revolutionary AGHMM core
+    # AGHMM core (Module 4)
     "AGHMMDetector",
     "DetectionResult",
     "GaussianHMM",
@@ -65,16 +63,19 @@ __all__ = [
     "N_STATES",
     "DEFAULT_PI",
     "DEFAULT_TRANSITION",
-    # Adversarial components
+    # Adversarial components (Module 4)
     "HedgeThresholdAdapter",
     "MovingTargetFeatureSelector",
     "AttackerStrategyInference",
-    # Game theory (per-type)
+    # Game theory (Module 4)
     "GameTheoreticThreshold",
     "AttackType",
     "ALL_ATTACK_TYPES",
-    # Finite-state lifecycle
+    # Finite-state lifecycle (Module 4)
     "DetectionLifecycle",
     "DetectionState",
     "ALL_STATES",
+    # ML (Module 3)
+    "OnlineDDoSDetector",
+    "FeatureReducer",
 ]
