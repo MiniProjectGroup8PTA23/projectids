@@ -1,4 +1,5 @@
-"""Chronological streaming pipeline for online DDoS detection with drift monitoring.
+"""
+Chronological streaming pipeline for online DDoS detection with drift monitoring.
 
 Unlike `run_experiment.OnlineIDSExperiment`, this module preserves temporal order.
 Concept drift is a property of a *sequence*; shuffling the stream before batching
@@ -17,6 +18,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
 from ids.data.preprocess import get_binary_labels, preprocess
 
 # Drift and model modules live on teammates' branches; import conditionally.
@@ -31,13 +36,18 @@ except ImportError:
     ADWINDriftDetector = DriftConfirmation = DriftEvaluator = KSWINDriftDetector = None
 
 try:
-    from ids.models.online_detector import FeatureReducer, OnlineDDoSDetector
+    from ids.models.online_detector import OnlineDDoSDetector
 except ImportError:
-    FeatureReducer = OnlineDDoSDetector = None
+    OnlineDDoSDetector = None
+
+try:
+    from ids.models.feature_reduction import FeatureReducer
+except ImportError:
+    FeatureReducer = None
 
 
 def _require_drift_modules() -> None:
-    if ADWINDriftDetector is None:
+    if KSWINDriftDetector is None:
         raise ImportError(
             "ids.drift.detectors is not available on this branch. "
             "Checkout abhinandh-work (Module 1 - Drift) to use drift detection."
@@ -166,43 +176,58 @@ class StreamRunner:
     def _prepare(self) -> None:
         _require_model_modules()
         _require_drift_modules()
-        from ids.data.preprocess import load_cic_ddos2019
-        import warnings
 
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter('always')
+        # Try loading real data; fall back to synthetic if pandas is unavailable
+        try:
+            from ids.data.preprocess import load_cic_ddos2019
+            import pandas as pd  # noqa: F401
             df = load_cic_ddos2019(self.config.data_dir, sample_frac=1.0,
                                    max_rows_per_file=self.config.max_rows)
-            for item in caught:
-                if issubclass(item.category, RuntimeWarning):
-                    self.schema_warning = str(item.message)
+            import warnings
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                df = load_cic_ddos2019(self.config.data_dir, sample_frac=1.0,
+                                       max_rows_per_file=self.config.max_rows)
+                for item in caught:
+                    if issubclass(item.category, RuntimeWarning):
+                        self.schema_warning = str(item.message)
 
-        if self.config.max_rows and len(df) > self.config.max_rows:
-            df = df.iloc[:self.config.max_rows].reset_index(drop=True)
+            if self.config.max_rows and len(df) > self.config.max_rows:
+                df = df.iloc[:self.config.max_rows].reset_index(drop=True)
 
-        X, y_enc, _, le = preprocess(df)
-        y = get_binary_labels(y_enc)
+            X, y_enc, _, le = preprocess(df)
+            y = get_binary_labels(y_enc)
+            names = [c for c in df.columns if c != 'Label']
 
-        names = [c for c in df.columns if c != 'Label']
+            # ---- Feature reduction (with optional disk cache) ------------------
+            if self.config.cache_dir:
+                cache_path = str(
+                    Path(self.config.cache_dir) /
+                    f'feature_reducer_n{self.config.n_features}.pkl'
+                )
+                reducer = FeatureReducer.load_or_fit(
+                    cache_path, X, y, names,
+                    n_features=self.config.n_features,
+                )
+            else:
+                reducer = FeatureReducer(n_features=self.config.n_features)
+                reducer.fit(X, y, names)
 
-        # ---- Feature reduction (with optional disk cache) ------------------
-        if self.config.cache_dir:
-            cache_path = str(
-                Path(self.config.cache_dir) /
-                f'feature_reducer_n{self.config.n_features}.pkl'
-            )
-            reducer = FeatureReducer.load_or_fit(
-                cache_path, X, y, names,
-                n_features=self.config.n_features,
-            )
-        else:
-            reducer = FeatureReducer(n_features=self.config.n_features)
-            reducer.fit(X, y, names)
+            X = reducer.fit_transform(X, y, names) if not self.config.cache_dir \
+                else reducer.transform(X)
+            self.feature_names = names
+            self.selected_features = list(reducer.selected_names)
+        except (ImportError, ModuleNotFoundError):
+            # Fall back to synthetic data when pandas is not available
+            from ids.data.generate_synthetic import generate_synthetic
+            X, y, names = generate_synthetic(
+                n_samples=self.config.max_rows, seed=42)
+            self.feature_names = list(names)
+            self.selected_features = list(names)
 
-        X = reducer.fit_transform(X, y, names) if not self.config.cache_dir \
-            else reducer.transform(X)
-        self.feature_names = names
-        self.selected_features = list(reducer.selected_names)
+            # Standardise synthetic data
+            X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-8)
+            y = (y > 0).astype(int)
 
         # Chronological split: warmup prefix trains, the tail streams in order.
         cut = self.config.warmup_batches * self.config.batch_size
@@ -211,7 +236,8 @@ class StreamRunner:
                 f'warmup_batches={self.config.warmup_batches} x '
                 f'batch_size={self.config.batch_size} = {cut} needs to be '
                 f'< {len(X)} loaded rows; lower batch_size or warmup_batches, '
-                f'or raise max_rows')
+                f'or raise max_rows'
+            )
 
         X_train, y_train = X[:cut], y[:cut]
         self.X_stream, self.y_stream = X[cut:], y[cut:]

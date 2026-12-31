@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>IDS-Y2K: SYSTEM REPORT</title>
+    <style>
+        body {
+            background-color: #000080; /* Windows 95 blue */
+            color: #C0C0C0;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 20px;
+            margin: 0;
+        }
+        .window {
+            background-color: #C0C0C0;
+            border: 2px solid #FFFFFF;
+            border-bottom-color: #404040;
+            border-right-color: #404040;
+            padding: 1px;
+            margin-bottom: 20px;
+        }
+        .title-bar {
+            background-color: #000080;
+            color: white;
+            padding: 2px 5px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .content {
+            padding: 10px;
+            color: black;
+        }
+        h1 { color: #008080; text-transform: uppercase; }
+        .blink { animation: blinker 1s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="window">
+        <div class="title-bar">IDS_REPORT.EXE</div>
+        <div class="content">
+            <h1>IDS Project Status Report</h1>
+            <p>Date: 2026-10-09</p>
+            <p>Status: <span class="blink">SYSTEM OPERATIONAL</span></p>
+            <hr>
+            <p>Core IDS models are active. Frontend dashboard is built. Drift detection parameters are configured.</p>
+            <p>[SYSTEM SCAN COMPLETE]</p>
+        </div>
+    </div>
+</body>
+</html>

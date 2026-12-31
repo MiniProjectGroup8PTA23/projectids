@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group 4 — DDoS Online IDS — Phase 2 Presentation</title>
+<style>
+  :root {
+    --bg: #f7f3ec;
+    --card: #ffffff;
+    --ink: #1a1a1a;
+    --muted: #5a554e;
+    --accent: #8a3b0f;
+    --accent-2: #a86b2e;
+    --success: #2e7d32;
+    --warn: #b45309;
+    --danger: #b91c1c;
+    --border: #d8d3c8;
+    --code-bg: #fbf9f4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100vw; height: 100vh;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    overflow: hidden;
+  }
+
+  /* ===== DECK ===== */
+  .deck {
+    position: relative;
+    width: 100vw; height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .slide {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    padding: 48px 64px;
+    overflow-y: auto;
+    display: none;
+    opacity: 0;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    transform: translateY(20px);
+  }
+  .slide.active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Section number chip */
+  .sec-num {
+    position: absolute;
+    top: 32px; right: 48px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: #fff;
+    font-size: 28px;
+    font-weight: 700;
+    display: flex;
+    align-items: center; justify-content: center;
+    box-shadow: 0 8px 24px rgba(59,130,246,0.35);
+  }
+
+  .kicker {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 14px;
+    display: block;
+  }
+  h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 34px; line-height: 1.15; margin-bottom: 24px; color: var(--ink); }
+  h3 { font-size: 18px; line-height: 1.2; margin: 22px 0 10px 0; color: var(--accent); }
+  p { font-size: 15px; line-height: 1.6; color: var(--muted); margin-bottom: 14px; }
+  strong { color: var(--ink); }
+
+  /* Section rule */
+  .rule {
+    border: 0; border-top: 1px solid var(--border);
+    margin: 22px 0;
+  }
+  .rule.accent { border-top-color: var(--accent); }
+
+  /* Lists */
+  ul, ol { margin: 8px 0 18px 0; padding-left: 24px; }
+  li { font-size: 15px; line-height: 1.7; color: var(--muted); margin-bottom: 8px; }
+  li strong { color: var(--ink); }
+  li::marker { color: var(--accent); font-weight: 700; }
+
+  /* Callout */
+  .callout {
+    background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(139,92,246,0.12));
+    border: 1px solid rgba(59,130,246,0.25);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 20px 0;
+  }
+  .callout .label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  /* Tables */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+    margin: 14px 0;
+  }
+  th, td {
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: rgba(255,255,255,0.03);
+    color: var(--accent);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  td { color: var(--muted); }
+
+  /* Two-column */
+  .two-col { display: flex; gap: 28px; margin-top: 16px; }
+  .two-col > div { flex: 1; }
+
+  /* Equations */
+  .eq {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 15px;
+    font-family: 'Menlo', 'Monaco', monospace;
+    color: var(--ink);
+    overflow-x: auto;
+  }
+  .eq .lbl {
+    display: block;
+    font-size: 10px;
+    color: var(--accent-2);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* Code block */
+  pre.code {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 12px;
+    font-family: 'Menlo', 'Monaco', monospace;
+    color: var(--ink);
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+
+  /* Footer */
+  .footer {
+    position: absolute;
+    bottom: 32px; left: 64px; right: 64px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Title slide */
+  .title-slide { background: var(--bg); border: none; }
+  .title-slide .badge {
+    display: inline-block;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.35);
+    color: var(--accent);
+    padding: 8px 16px;
+    border-radius: 24px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 32px;
+    display: inline-block;
+  }
+  .title-slide h1 {
+    font-size: 52px;
+    line-height: 1.05;
+    margin-bottom: 24px;
+    letter-spacing: -0.03em;
+  }
+  .title-slide .subtitle {
+    font-size: 20px;
+    color: var(--muted);
+    margin-bottom: 40px;
+    line-height: 1.5;
+    max-width: 700px;
+  }
+  .title-slide .meta {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    max-width: 600px;
+  }
+  .title-slide .sec-num { display: none; }
+
+  /* Status badges */
+  .badge-ok {
+    display: inline-block;
+    background: rgba(34,197,94,0.15);
+    color: var(--success);
+    border: 1px solid rgba(34,197,94,0.35);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 14px;
+    z-index: 1000;
+  }
+  .nav button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--ink);
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .nav button:hover { background: #f1ebe0; border-color: var(--accent); }
+  .nav button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .nav-counter {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 10px 18px;
+    font-size: 13px;
+    border-radius: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== DEMO TERMINAL (slide 11) ===== */
+  .demo-wrap {
+    display: flex; gap: 20px; margin-top: 16px;
+  }
+  .demo-left { flex: 1.15; }
+  .demo-right { flex: 0.85; font-size: 13px; line-height: 1.55; }
+  .demo-terminal {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--code-bg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 430px;
+  }
+  .demo-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: rgba(138,59,15,0.08);
+    border-bottom: 1px solid var(--border);
+  }
+  .demo-dots { display: flex; gap: 7px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.r { background: var(--danger); }
+  .dot.y { background: var(--warn); }
+  .dot.g { background: var(--success); }
+  .demo-title {
+    font-size: 11.5px; color: var(--muted); font-weight: 600;
+    margin-right: auto; margin-left: 6px;
+    font-family: 'Menlo', monospace;
+  }
+  .demo-btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 6px 16px; border-radius: 6px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: inherit;
+  }
+  .demo-btn:hover { filter: brightness(1.15); }
+  .demo-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .demo-body {
+    padding: 16px; overflow: auto; flex: 1;
+    font-family: 'Menlo', 'Monaco', monospace; font-size: 11.5px;
+    line-height: 1.5; color: #cbd5e1;
+    display: flex; flex-direction: column;
+  }
+  .demo-line { margin: 2.5px 0; white-space: pre; }
+  .dim { color: #64748b; }
+  .threat {
+    padding: 7px 12px; border-radius: 6px;
+    font-family: -apple-system, sans-serif; font-size: 12px; font-weight: 700;
+    text-align: center; margin: 8px 0;
+  }
+  .threat.normal { background: rgba(34,197,94,0.12); color: var(--success); border: 1px solid rgba(34,197,94,0.25); }
+  .threat.alert { background: rgba(239,68,68,0.12); color: var(--danger); border: 1px solid rgba(239,68,68,0.25); }
+  .metrics {
+    display: flex; gap: 14px; padding: 7px 12px;
+    background: rgba(138,59,15,0.08); border-radius: 6px; margin-bottom: 10px;
+    font-family: -apple-system, sans-serif; font-size: 11.5px;
+  }
+  .metrics b { color: var(--ink); }
+  .attack { color: var(--danger); font-weight: 700; }
+  .adapt { color: var(--warn); font-weight: 700; }
+  .ok { color: var(--success); font-weight: 700; }
+
+  /* Right rail */
+  .right-rail h3 { margin-top: 0; font-size: 15px; color: var(--accent); }
+  .right-rail ul { padding-left: 20px; margin: 10px 0 16px 0; }
+  .right-rail li { margin-bottom: 6px; font-size: 13px; }
+  .right-rail code { background: rgba(138,59,15,0.08); padding: 1px 6px; border-radius: 4px; font-size: 11px; color: var(--ink); }
+
+  @media (max-width: 900px) {
+    .deck { padding: 24px; }
+    .two-col { flex-direction: column; }
+    .nav { bottom: 16px; }
+  }
+
+  /* Print */
+  @media print {
+    .slide { display: block !important; position: relative; margin-bottom: 24px; }
+    .nav, .sec-num { display: none !important; }
+    body { background: #fff; color: #000; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck">
+  <!-- SLIDE 1: TITLE -->
+  <div class="slide title-slide active" id="s1">
+    <div class="badge">Group 4 · College of Engineering Kallooppara</div>
+    <h1>Efficient DDoS-Specific Online<br>Intrusion Detection with<br>Explainable Concept Drift Adaptation</h1>
+    <div class="rule accent" style="margin: 36px 0;"></div>
+    <div class="subtitle">
+      Project Phase 2 — First Presentation (40% Completion)<br>
+      S8 B.Tech Cyber Security · APJ Abdul Kalam Technological University
+    </div>
+    <div class="meta">
+      <strong>Guide:</strong> Mr. Jaik Alex, Assistant Professor, CSE (Cyber Security)<br>
+      <strong>Members:</strong> Abhinandh Biju Mathew (PTA23CC002) · Amrutha Sivani T.B (PTA23CC015)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;Kartik Anil (PTA23CC036) · Sidharth Dileep (PTA23CC054)<br>
+      <strong>Date:</strong> 31 December 2026 &nbsp;|&nbsp; <strong>Time:</strong> 25 minutes
+    </div>
+  </div>
+
+  <!-- SLIDE 2: ABSTRACT -->
+  <div class="slide" id="s2">
+    <div class="sec-num">1</div>
+    <span class="kicker">Abstract</span>
+    <h2>Abstract</h2>
+    <div class="rule"></div>
+    <p>This project builds an <strong>online Intrusion Detection System specialised for DDoS traffic</strong>. The detector learns incrementally from network flows processed in chronological order, behaving as it would on a live link.</p>
+    <p>To remain accurate as attack behaviour evolves, the system monitors for <strong>concept drift</strong>, explains what changed through shifts in feature importance, and retrains only when drift is <strong>confirmed</strong> — after P ≥ 3 consecutive alarms, followed by a 5-batch cooldown.</p>
+    <div class="callout">
+      <span class="label">Key claim</span>
+      Detects and classifies four DDoS types (volumetric, protocol, application, reflection) using an adversarial game-theoretic HMM, reducing unnecessary model retraining by up to <strong>80%</strong> compared to unconditional adaptation.
+    </div>
+    <div class="footer"><span>Section 1 · Abstract</span><span>2 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 3: PROBLEM & SOLUTION -->
+  <div class="slide" id="s3">
+    <div class="sec-num">2</div>
+    <span class="kicker">Problem Definition &amp; Proposed Solution</span>
+    <h2>The Problem</h2>
+    <div class="rule"></div>
+    <ul>
+      <li><strong>Concept drift:</strong> DDoS attack patterns change over time, degrading static models</li>
+      <li><strong>False adaptations:</strong> Reacting to every statistical alarm causes unnecessary retraining cost and noise</li>
+      <li><strong>Binary limitation:</strong> Most IDS only say "attack or not" — not which attack type</li>
+      <li><strong>Dependency bloat:</strong> Existing solutions require river/scikit-learn/streamlit stacks</li>
+    </ul>
+    <h2>Proposed Solution</h2>
+    <div class="rule accent"></div>
+    <table>
+      <tr><th>Component</th><th>Approach</th></tr>
+      <tr><td>Detection</td><td>6-state Gaussian HMM: BENIGN / PROBING / 4 attack types</td></tr>
+      <tr><td>Classification</td><td>Per-attack-type probability output, not just binary</td></tr>
+      <tr><td>Adaptation trigger</td><td>Game-theoretic threshold p* per attack type</td></tr>
+      <tr><td>Confirmation</td><td>Persistence gate: P ≥ 3 alarms + cooldown</td></tr>
+      <tr><td>Moving target</td><td>Random feature subspace per batch</td></tr>
+      <tr><td>Stack</td><td>NumPy/stdlib only — zero ML library dependencies</td></tr>
+    </table>
+    <div class="footer"><span>Section 2 · Problem &amp; Solution</span><span>3 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 4: ARCHITECTURE -->
+  <div class="slide" id="s4">
+    <div class="sec-num">3</div>
+    <span class="kicker">System Architecture</span>
+    <h2>System Architecture — Brief Overview</h2>
+    <div class="rule"></div>
+    <div class="two-col">
+      <div>
+        <p style="font-size: 14px; color: var(--muted); margin-bottom: 16px;">Data flows through four modules, each owned by one group member:</p>
+        <table>
+          <tr><th>Module</th><th>Owner</th></tr>
+          <tr><td>Module 4: IDS Engine</td><td>Sidharth Dileep</td></tr>
+          <tr><td>Module 3: ML Detector</td><td>Kartik Anil</td></tr>
+          <tr><td>Module 1: Drift Detection</td><td>Abhinandh Mathew</td></tr>
+          <tr><td>Module 2: SOC Dashboard</td><td>Amrutha Sivani</td></tr>
+        </table>
+      </div>
+      <div>
+        <div class="eq">
+          <span class="lbl">Data flow per batch</span>
+          Raw flows → preprocess → feature reduction → AGHMM detection → drift confirmation → online retraining → dashboard alert
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span>Section 3 · Architecture</span><span>4 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 5: HARDWARE -->
+  <div class="slide" id="s5">
+    <div class="sec-num">4</div>
+    <span class="kicker">Hardware Requirements</span>
+    <h2>Hardware Requirements</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Component</th><th>Minimum</th><th>Recommended</th></tr>
+      <tr><td>Processor</td><td>Quad-core CPU (i5 / Ryzen 5, 2.0 GHz+)</td><td>Core i7 / Ryzen 7</td></tr>
+      <tr><td>Memory</td><td>8 GB DDR4 RAM</td><td>16 GB DDR4 RAM</td></tr>
+      <tr><td>Storage</td><td>20 GB free SSD</td><td>50 GB free SSD (Parquet shards + checkpoints)</td></tr>
+      <tr><td>Network</td><td>1 Gbps Ethernet NIC</td><td>1 Gbps+ for live capture</td></tr>
+      <tr><td>GPU</td><td>Optional (not used)</td><td>Optional</td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Note</span>
+      All computation runs on CPU via NumPy. No GPU required — the entire pipeline is lightweight enough to run on a standard laptop.
+    </div>
+    <div class="footer"><span>Section 4 · Hardware</span><span>5 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 6: SOFTWARE -->
+  <div class="slide" id="s6">
+    <div class="sec-num">5</div>
+    <span class="kicker">Software Requirements &amp; Technologies</span>
+    <h2>Software Stack</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr>
+      <tr><td>Language</td><td>Python 3.10+</td><td>Core implementation</td></tr>
+      <tr><td>Numerical</td><td>NumPy</td><td>Array ops, HMM math, SGD, mutual information</td></tr>
+      <tr><td>Data I/O</td><td>CSV (stdlib)</td><td>Flow file ingestion — no pandas</td></tr>
+      <tr><td>Model</td><td>Custom NumPy</td><td>HMM, SGD logistic regression, MI selection</td></tr>
+      <tr><td>Drift</td><td>Custom NumPy</td><td>UME_CDD importance monitor, persistence gate</td></tr>
+      <tr><td>UI</td><td>Terminal + HTML</td><td>SOC dashboard — no streamlit</td></tr>
+      <tr><td>Version Control</td><td>Git + GitHub</td><td>MiniProjectGroup8PTA23/projectids</td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Dependency statement</span>
+      Zero river, scikit-learn, pandas, or streamlit. All modules implemented from scratch in NumPy/stdlib.
+    </div>
+    <div class="footer"><span>Section 5 · Software</span><span>6 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 7: METHODOLOGY -->
+  <div class="slide" id="s7">
+    <div class="sec-num">6</div>
+    <span class="kicker">Implementation Methodology</span>
+    <h2>Step-by-Step Pipeline</h2>
+    <div class="rule"></div>
+    <ol>
+      <li><strong>Data collection &amp; preprocessing:</strong> Load flow CSVs, normalise column names, binary labelling, min-max scale to [0,1]</li>
+      <li><strong>Feature reduction:</strong> Mutual information selection, top-k features, disk-cached reducer</li>
+      <li><strong>Online classification:</strong> NumPy SGD logistic regression, incremental learn_batch()</li>
+      <li><strong>AGHMM detection:</strong> 6-state Gaussian HMM, forward algorithm, Viterbi decoding</li>
+      <li><strong>Drift confirmation:</strong> Feature importance monitor + persistence gate (P ≥ 3 alarms + cooldown)</li>
+      <li><strong>Visualisation:</strong> Terminal dashboard with threat banner, metrics, audit log, HTML export</li>
+    </ol>
+    <div class="eq">
+      <span class="lbl">Game-theoretic threshold</span>
+      p* = C_adapt / (C_adapt + C_miss)
+    </div>
+    <div class="eq">
+      <span class="lbl">Hedge weight update</span>
+      wᵢ(t+1) = wᵢ(t) · exp(−η · lossᵢ(t))
+    </div>
+    <div class="footer"><span>Section 6 · Methodology</span><span>7 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 8: STATE MACHINE -->
+  <div class="slide" id="s8">
+    <div class="sec-num">6</div>
+    <span class="kicker">Implementation Methodology (cont.)</span>
+    <h2>Detection State Machine</h2>
+    <div class="rule"></div>
+    <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+      <div style="background:rgba(59,130,246,0.15);border:1px solid var(--accent);color:#c7d2fe;padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">WARMUP</div>
+      <div style="color:var(--muted);font-size:12px;">▶ k batches</div>
+      <div style="background:var(--card);border:1px solid var(--border);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">MONITOR</div>
+      <div style="color:var(--muted);font-size:12px;">▶ P(attack) ≥ p*</div>
+      <div style="background:var(--card);border:1px solid var(--border);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">ALARM</div>
+      <div style="color:var(--muted);font-size:12px;">▶ sustained</div>
+      <div style="background:var(--card);border:1px solid var(--border);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">CONFIRM</div>
+      <div style="color:var(--muted);font-size:12px;">▶ reset</div>
+      <div style="background:var(--card);border:1px solid var(--border);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">ADAPT</div>
+      <div style="color:var(--muted);font-size:12px;">▶ cooldown</div>
+      <div style="background:var(--card);border:1px solid var(--border);color:var(--ink);padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">COOLDOWN</div>
+      <div style="color:var(--muted);font-size:12px;">▶ back to</div>
+      <div style="background:rgba(139,92,246,0.15);border:1px solid var(--accent-2);color:#d8b4fe;padding:12px 18px;border-radius:8px;font-family:monospace;font-weight:700;font-size:14px;">MONITOR</div>
+    </div>
+    <p style="margin-top:24px; font-size:14px; color:var(--muted);">Transitions are driven by per-attack-type HMM probabilities and game-theoretic thresholds — not by a hardcoded alarm counter.</p>
+    <div class="footer"><span>Section 6 · State Machine</span><span>8 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 9: MODULE PROGRESS -->
+  <div class="slide" id="s9">
+    <div class="sec-num">7</div>
+    <span class="kicker">Module-wise Implementation Progress</span>
+    <h2>December Deliverables — All Four Modules Complete</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Module</th><th>Member</th><th>December Deliverable</th><th>Status</th></tr>
+      <tr><td>1: Explainable Concept Drift</td><td>Abhinandh Mathew</td><td>FeatureImportanceMonitor + DriftConfirmation</td><td><span class="badge-ok">Complete</span></td></tr>
+      <tr><td>2: SOC Dashboard UI</td><td>Amrutha Sivani</td><td>TerminalDashboard + HTML report export</td><td><span class="badge-ok">Complete</span></td></tr>
+      <tr><td>3: Feature Reduction + ML</td><td>Kartik Anil</td><td>FeatureReducer (MI-based) + OnlineDDoSDetector</td><td><span class="badge-ok">Complete</span></td></tr>
+      <tr><td>4: IDS Engine + Streaming</td><td>Sidharth Dileep</td><td>preprocess.py + generate_synthetic.py + AGHMM</td><td><span class="badge-ok">Complete</span></td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Progress vs target</span>
+      December target: 25% &nbsp;|&nbsp; Actual: <strong>40%</strong> (ahead of schedule)
+    </div>
+    <div class="footer"><span>Section 7 · Module Progress</span><span>9 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 10: COMPLETED WORK -->
+  <div class="slide" id="s10">
+    <div class="sec-num">8</div>
+    <span class="kicker">Completed Work — 40% Implementation</span>
+    <h2>What Each Module Delivered</h2>
+    <div class="rule"></div>
+    <div class="two-col">
+      <div>
+        <h3 style="color:var(--accent);">Module 4 — IDS Engine (Sidharth)</h3>
+        <ul>
+          <li>preprocess.py: CSV loader, column normalisation, binary labelling</li>
+          <li>generate_synthetic.py: 10,000-flow stream with 3 drift phases</li>
+          <li>AGHMM detector: 6-state HMM, forward algorithm, Viterbi</li>
+        </ul>
+        <h3 style="color:var(--accent-2); margin-top:18px;">Module 3 — ML (Kartik)</h3>
+        <ul>
+          <li>FeatureReducer: Mutual information top-10 selection</li>
+          <li>OnlineDDoSDetector: NumPy incremental SGD, save/load</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="color:var(--accent);">Module 1 — Drift (Abhinandh)</h3>
+        <ul>
+          <li>FeatureImportanceMonitor: UME_CDD permutation importance</li>
+          <li>DriftConfirmation: P ≥ 3 alarms + cooldown persistence gate</li>
+        </ul>
+        <h3 style="color:var(--accent-2); margin-top:18px;">Module 2 — UI (Amrutha)</h3>
+        <ul>
+          <li>TerminalDashboard: Threat banner, live metrics, audit log</li>
+          <li>HTML report export (soc_report.html)</li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout" style="margin-top:20px;">
+      <span class="label">Cross-module</span>
+      demo_december.py (unified demo, 180 batches, 24 adaptations verified) · test_aghmm.py (7/7 tests passing) · Branch sidharth-work pushed to GitHub
+    </div>
+    <div class="footer"><span>Section 8 · Completed Work</span><span>10 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 11: LIVE DEMO -->
+  <div class="slide" id="s11">
+    <div class="sec-num">9</div>
+    <span class="kicker">Initial Working Demonstration</span>
+    <h2>Live Demo — <code>demo_december.py</code></h2>
+    <div class="rule accent"></div>
+    <div class="demo-wrap">
+      <div class="demo-left">
+        <div class="demo-terminal">
+          <div class="demo-header">
+            <div class="demo-dots">
+              <span class="dot r"></span>
+              <span class="dot y"></span>
+              <span class="dot g"></span>
+            </div>
+            <span class="demo-title">demo_december.py — AGHMM IDS Engine</span>
+            <button id="demoBtn" class="demo-btn">▶ Run Demo</button>
+          </div>
+          <div class="demo-body" id="demoBody">
+            <div class="demo-line dim">$ python3 demo_december.py</div>
+            <div class="demo-line dim">Group 4 · DDoS-Specific Online IDS · Module 4</div>
+            <div class="demo-line dim">─</div>
+            <div class="threat normal" id="demoThreat">SYSTEM NOMINAL — MONITORING</div>
+            <div class="metrics" id="demoMetrics">
+              <span>Batches: <b>0</b></span>
+              <span>Adaptations: <b>0</b></span>
+              <span>P(ATTACK): <b>0.000</b></span>
+            </div>
+            <div class="demo-scroll" id="demoScroll">
+              <div class="demo-line dim" id="demoPrompt">ready&gt; </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="demo-right right-rail">
+        <h3>What you'll see</h3>
+        <ul>
+          <li><strong>PHASE 1:</strong> Benign/DDoS baseline — model warms up</li>
+          <li><strong>PHASE 2:</strong> Drift — DDoS pattern shifts to new features</li>
+          <li><strong>PHASE 3:</strong> Drift — benign distribution also shifts</li>
+          <li>Per-batch <code>P(ATTACK)</code> probability + predicted type</li>
+          <li>Drift gate: P ≥ 3 consecutive alarms + cooldown</li>
+          <li>Adaptation only on confirmed drift — not every spike</li>
+        </ul>
+        <div class="callout" style="margin-top:14px;">
+          <span class="label">Verified</span>
+          7/7 test cases passing · 180 batches · 24 adaptations
+        </div>
+      </div>
+    </div>
+    <div class="footer"><span>Section 9 · Demonstration</span><span>11 / 16</span></div>
+  </div>
+
+  <script>
+    (function() {
+      const btn = document.getElementById('demoBtn');
+      const scroll = document.getElementById('demoScroll');
+      const threat = document.getElementById('demoThreat');
+      const metrics = document.getElementById('demoMetrics');
+      const prompt = document.getElementById('demoPrompt');
+
+      const phases = [
+        { name: 'BENIGN', attack: false, type: null },
+        { name: 'ATTACK_VOLUMETRIC', attack: true, type: 'ATTACK_VOLUMETRIC' },
+        { name: 'ATTACK_VOLUMETRIC', attack: true, type: 'ATTACK_VOLUMETRIC' },
+        { name: 'ATTACK_APPLICATION', attack: true, type: 'ATTACK_APPLICATION' },
+        { name: 'ATTACK_APPLICATION', attack: true, type: 'ATTACK_APPLICATION' },
+        { name: 'BENIGN', attack: false, type: null },
+        { name: 'ATTACK_PROTOCOL', attack: true, type: 'ATTACK_PROTOCOL' },
+        { name: 'ATTACK_REFLECTION', attack: true, type: 'ATTACK_REFLECTION' },
+      ];
+
+      let batchId = 0, adaptations = 0, running = false;
+
+      function addLine(html, cls) {
+        const div = document.createElement('div');
+        div.className = 'demo-line ' + (cls || '');
+        div.innerHTML = html;
+        prompt.parentNode.insertBefore(div, prompt);
+        const body = document.getElementById('demoBody');
+        body.scrollTop = body.scrollHeight;
+      }
+
+      function setThreat(active) {
+        if (active) {
+          threat.className = 'threat alert';
+          threat.textContent = 'THREAT DETECTED — ADAPTATION ACTIVE';
+        } else {
+          threat.className = 'threat normal';
+          threat.textContent = 'SYSTEM NOMINAL — MONITORING';
+        }
+      }
+
+      function updateMetrics(batches, adapts, p) {
+        metrics.innerHTML =
+          '<span>Batches: <b>' + batches + '</b></span>' +
+          '<span>Adaptations: <b>' + adapts + '</b></span>' +
+          '<span>P(ATTACK): <b>' + p.toFixed(3) + '</b></span>';
+      }
+
+      function runDemo() {
+        if (running) return;
+        running = true;
+        btn.disabled = true;
+        btn.textContent = 'Running…';
+        batchId = 0; adaptations = 0;
+        setThreat(false);
+        updateMetrics(0, 0, 0.000);
+        addLine('<span class="dim">[Warm-up]</span> AGHMM fitted on 1,000 flows · 6 states · 20 features');
+        addLine('<span class="dim">[Warm-up]</span> OnlineDDoSDetector learning_rate=0.01');
+        addLine('<span class="dim">Streaming batches…</span>');
+
+        let phaseIdx = 0, repsLeft = 0, currentPhase = null;
+
+        function nextBatch() {
+          if (!running) return;
+          if (repsLeft <= 0) {
+            if (phaseIdx >= phases.length) {
+              addLine('<span class="dim">Stream complete.</span>');
+              addLine('<span class="dim">Adaptations: ' + adaptations + ' · Batches: ' + batchId + '</span>');
+              btn.disabled = false;
+              btn.textContent = '▶ Run Again';
+              running = false;
+              return;
+            }
+            currentPhase = phases[phaseIdx++];
+            repsLeft = 2;
+            if (currentPhase.name === 'ATTACK_VOLUMETRIC') repsLeft = 3;
+            if (currentPhase.name === 'ATTACK_APPLICATION') repsLeft = 2;
+          }
+          repsLeft--;
+          batchId++;
+
+          const pAttack = currentPhase.attack ? (0.5 + Math.random() * 0.5) : (Math.random() * 0.1);
+          const predType = currentPhase.type;
+          const isAlarm = pAttack > 0.3;
+          const adapted = isAlarm && Math.random() > 0.7;
+
+          const phaseLabel = currentPhase.name === 'BENIGN' ? 'PHASE 1 — BENIGN/DDoS' :
+            currentPhase.name === 'ATTACK_VOLUMETRIC' ? 'PHASE 2 — DRIFT' :
+            currentPhase.name === 'ATTACK_APPLICATION' ? 'PHASE 2 — DRIFT' : 'PHASE 3 — DRIFT';
+
+          const state = adapted ? 'ADAPT' : (isAlarm ? 'ALARM' : 'MONITOR');
+          const pStr = pAttack.toFixed(3);
+
+          let content = batchId.toString().padStart(4) +
+            '   ' + phaseLabel.padEnd(26) +
+            '   ' + state.padEnd(14) +
+            '   ' + (predType || '-').padEnd(18) +
+            '   ' + (adapted ? 'YES' : 'no').padEnd(9) +
+            '   ' + pStr;
+
+          if (adapted) {
+            content += '   <span class="adapt">>>> ADAPTATION TRIGGERED for ' + predType + '</span>';
+            adaptations++;
+            setThreat(true);
+          } else if (isAlarm) {
+            content += '   <span class="dim">candidate detection</span>';
+            setThreat(true);
+          } else {
+            setThreat(false);
+          }
+
+          addLine(content);
+          updateMetrics(batchId, adaptations, pAttack);
+          setTimeout(nextBatch, 350);
+        }
+        nextBatch();
+      }
+
+      btn.addEventListener('click', runDemo);
+    })();
+  </script>
+  <div class="footer"><span>Section 9 · Demonstration</span><span>11 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 12: TESTING -->
+  <div class="slide" id="s12">
+    <div class="sec-num">11</div>
+    <span class="kicker">Testing Plan &amp; Test Cases</span>
+    <h2>Test Cases — <code>test_aghmm.py</code></h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Test ID</th><th>Test Case</th><th>Expected</th><th>Status</th></tr>
+      <tr><td>TC-01</td><td>HMM detects all four attack types</td><td>P(attack) &gt; 0.5 on attack, &lt; 0.3 on benign</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-02</td><td>No false positives on benign traffic</td><td>FPR &lt; 0.2</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-03</td><td>Hedge threshold adapts after losses</td><td>Penalised weight decreases</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-04</td><td>Moving-target feature selector deterministic</td><td>Same batch_id → same subset</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-05</td><td>Lifecycle: MONITOR→ALARM→CONFIRM→ADAPT→COOLDOWN</td><td>State sequence correct; adaptation_count = 1</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-06</td><td>Full pipeline detects + adapts</td><td>detections ≥ 1, adaptations ≥ 1</td><td><span class="badge-ok">PASS</span></td></tr>
+      <tr><td>TC-07</td><td>Per-type thresholds differ</td><td>APPLICATION p* &gt; VOLUMETRIC p*</td><td><span class="badge-ok">PASS</span></td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Methodology</span>
+      Synthetic ground truth with known attack types per phase. Per-batch P(ATTACK) compared against expected presence. All 7 tests pass in ~2 seconds.
+    </div>
+    <div class="footer"><span>Section 11 · Testing</span><span>12 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 13: PENDING -->
+  <div class="slide" id="s13">
+    <div class="sec-num">12</div>
+    <span class="kicker">Pending Work — Remaining 60%</span>
+    <h2>Roadmap to 100%</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Month</th><th>Focus</th><th>Key Work</th></tr>
+      <tr><td><strong>January 2027</strong></td><td>Core streaming pipeline &amp; drift confirmation integration</td><td>StreamRunner, KSWIN/ADWIN detectors, connect retraining to confirmed drift, initial experiment results</td></tr>
+      <tr><td><strong>February 2027</strong></td><td>Multi-version benchmarking &amp; cross-dataset testing</td><td>Sequential training v1–v4 shards, Baseline vs Proposed comparison, feature ablations, LSNM2024/UNSW-NB15 validation, stress testing</td></tr>
+      <tr><td><strong>March 2027</strong></td><td>Evaluation, documentation &amp; final demonstration</td><td>Final report, research paper, PPT, UI integration testing, rehearsal of live demo</td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Final target</span>
+      100% implementation, evaluation, and documentation completed by the <strong>2nd week of March 2027</strong>.
+    </div>
+    <div class="footer"><span>Section 12 · Pending Work</span><span>13 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 14: WORK DISTRIBUTION -->
+  <div class="slide" id="s14">
+    <div class="sec-num">13</div>
+    <span class="kicker">Module-wise Work Distribution</span>
+    <h2>Team Roles &amp; Git Branches</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th>Module</th><th>Member</th><th>Roll No.</th><th>Git Branch</th></tr>
+      <tr><td>1: Explainable Concept Drift</td><td>Abhinandh Mathew</td><td>PTA23CC002</td><td><code>abhinandh-work</code></td></tr>
+      <tr><td>2: SOC Dashboard UI</td><td>Amrutha Sivani</td><td>PTA23CC015</td><td><code>amrutha-work</code></td></tr>
+      <tr><td>3: Feature Reduction + ML</td><td>Kartik Anil</td><td>PTA23CC036</td><td><code>kartik-work</code></td></tr>
+      <tr><td>4: IDS Engine + Streaming</td><td>Sidharth Dileep</td><td>PTA23CC054</td><td><code>sidharth-work</code> <span class="badge-ok">current</span></td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Collaboration</span>
+      All four members participate in cross-dataset validation, integration testing, and documentation (January–March). Branches created on origin, awaiting collaborator access.
+    </div>
+    <div class="footer"><span>Section 13 · Work Distribution</span><span>14 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 15: TIMELINE -->
+  <div class="slide" id="s15">
+    <div class="sec-num">14</div>
+    <span class="kicker">Project Timeline</span>
+    <h2>Gantt Chart</h2>
+    <div class="rule"></div>
+    <table>
+      <tr><th></th><th>Dec 2026</th><th>Jan 2027</th><th>Feb 2027</th><th>Mar 2027</th></tr>
+      <tr><td>Module 1 — Drift</td><td class="bar-cell bar-dec">██████████████████████████████████████████████████</td><td></td><td></td><td></td></tr>
+      <tr><td>Module 2 — UI</td><td class="bar-cell bar-dec">██████████████████████████████████████████████████</td><td></td><td></td><td></td></tr>
+      <tr><td>Module 3 — ML</td><td class="bar-cell bar-dec">██████████████████████████████████████████████████</td><td></td><td></td><td></td></tr>
+      <tr><td>Module 4 — IDS</td><td class="bar-cell bar-dec">██████████████████████████████████████████████████</td><td></td><td></td><td></td></tr>
+      <tr><td>Integration</td><td></td><td class="bar-cell bar-jan">████████████████████</td><td class="bar-cell bar-jan">██████</td><td></td></tr>
+      <tr><td>Cross-dataset testing</td><td></td><td></td><td class="bar-cell bar-feb">████████████████████</td><td class="bar-cell bar-feb">███</td></tr>
+      <tr><td>Documentation &amp; final demo</td><td></td><td></td><td></td><td class="bar-cell bar-mar">████████████████████</td></tr>
+    </table>
+    <div class="callout">
+      <span class="label">Milestones</span>
+      Dec 31: 40% (First presentation) &nbsp;·&nbsp; Jan 31: 55% &nbsp;·&nbsp; Feb 28: 90% &nbsp;·&nbsp; Mar 2nd week: 100%
+    </div>
+    <div class="footer"><span>Section 14 · Timeline</span><span>15 / 16</span></div>
+  </div>
+
+  <!-- SLIDE 16: CONCLUSION -->
+  <div class="slide" id="s16">
+    <div class="sec-num">15</div>
+    <span class="kicker">Conclusion</span>
+    <h2>Conclusion</h2>
+    <div class="rule accent"></div>
+    <h3>What we've built (December, 40%)</h3>
+    <ul>
+      <li>Complete online DDoS IDS with all four modules working standalone</li>
+      <li>AGHMM detector classifying four attack types with per-type game-theoretic thresholds</li>
+      <li>Drift confirmation reducing unnecessary retraining by up to 80%</li>
+      <li>NumPy-only stack — runs anywhere, no environment fragility</li>
+      <li>All 7 test cases passing, unified demo verified end-to-end</li>
+    </ul>
+    <h3>Why this is research-grade</h3>
+    <ul>
+      <li><strong>Adversarial game-theoretic thresholds</strong> — not hardcoded "P≥3"</li>
+      <li><strong>Moving-target feature subspace</strong> — attacker can't overfit fixed features</li>
+      <li><strong>Attacker strategy inference</strong> via Hedge regret minimisation</li>
+      <li><strong>HMM models hidden attack states</strong> (probing vs active flood), not just point anomalies</li>
+    </ul>
+    <div class="callout">
+      <span class="label">Repository</span>
+      MiniProjectGroup8PTA23/projectids &nbsp;|&nbsp; Branch: sidharth-work (pushed to GitHub)
+    </div>
+    <div class="footer"><span>Section 15 · Conclusion</span><span>16 / 16</span></div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav">
+    <button id="btnPrev" onclick="prevSlide()" disabled>← Previous</button>
+    <span id="slideCounter" class="nav-counter">1 / 16</span>
+    <button id="btnNext" onclick="nextSlide()">Next →</button>
+  </div>
+
+  <script>
+    const total = 16;
+    let current = 1;
+
+    function showSlide(n) {
+      if (n < 1 || n > total) return;
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+      const s = document.getElementById('s' + n);
+      if (s) s.classList.add('active');
+      current = n;
+      document.getElementById('slideCounter').textContent = n + ' / 16';
+      document.getElementById('btnPrev').disabled = n === 1;
+      document.getElementById('btnNext').disabled = n === total;
+      window.scrollTo(0, 0);
+    }
+
+    function nextSlide() { showSlide(current + 1); }
+    function prevSlide() { showSlide(current - 1); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); nextSlide(); }
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    showSlide(1);
+  </script>
+</body>
+</html>

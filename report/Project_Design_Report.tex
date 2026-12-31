@@ -1,0 +1,1225 @@
+\documentclass[12pt,a4paper,oneside]{report}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage[a4paper,left=0.75in,right=0.75in,top=0.75in,bottom=0.75in]{geometry}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{pdflscape}
+\usepackage{adjustbox}
+\usetikzlibrary{arrows.meta,shapes.geometric,shapes.multipart,calc,positioning,fit}
+\tikzset{
+  ext/.style={draw,thick,fill=gray!15,minimum width=3cm,minimum height=1.2cm,align=center,font=\footnotesize,inner sep=3pt},
+  stage/.style={draw,thick,rounded corners=6pt,fill=blue!10,minimum width=4.6cm,minimum height=1.8cm,align=center,font=\footnotesize},
+  box/.style={draw,thick,fill=blue!8,minimum width=3.4cm,minimum height=1cm,align=center,font=\footnotesize},
+  term/.style={draw,thick,rounded corners=10pt,fill=green!12,minimum width=2.2cm,minimum height=0.9cm,align=center,font=\footnotesize},
+  dec/.style={draw,thick,diamond,aspect=2.4,fill=orange!12,inner sep=1pt,align=center,font=\footnotesize},
+  proc/.style={draw,thick,rounded corners=7pt,fill=blue!8,minimum width=3.2cm,minimum height=1.8cm,align=center,font=\footnotesize},
+  store/.style={draw,thick,rectangle split,rectangle split parts=2,rectangle split horizontal,fill=yellow!15,font=\footnotesize,align=center,minimum height=0.9cm},
+  flow/.style={-{Stealth[length=2.4mm]},thick},
+  fl/.style={font=\scriptsize,fill=white,inner sep=1.2pt,align=center},
+  entity/.style={draw,thick,rectangle split,rectangle split parts=2,fill=gray!8,font=\footnotesize,text width=4.4cm,align=left},
+  rel/.style={draw,thick,diamond,aspect=2,fill=yellow!15,font=\footnotesize,inner sep=1pt},
+  card/.style={font=\footnotesize\bfseries,fill=white,inner sep=1pt},
+}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xltabular}
+\usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{A}{>{\hsize=1.2\hsize\raggedright\arraybackslash}X}
+\newcolumntype{B}{>{\hsize=0.9\hsize\raggedright\arraybackslash}X}
+\newcolumntype{C}{>{\hsize=0.9\hsize\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[hidelinks]{hyperref}
+
+% Line spacing
+\onehalfspacing
+\emergencystretch=3em
+% No hyphenation (including at explicit hyphens)
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\tolerance=2000
+\newcommand{\nm}[1]{\mbox{#1}}
+% Literature-survey entry heading: bold numbered lead sentence (keeps TOC/header short titles)
+\newcommand{\litheading}[2]{%
+  \refstepcounter{section}%
+  \addcontentsline{toc}{section}{\protect\numberline{\thesection}#1}%
+  \sectionmark{#1}%
+  \par\vspace{14pt}\noindent\textbf{\thesection\hspace{0.8em}#2}\par\nobreak\vspace{3pt}\noindent\ignorespaces}
+
+% Header and Footer setup
+\newcommand{\projectheader}{Efficient DDoS-Specific Online Intrusion Detection with Explainable Concept Drift Adaptation}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+
+
+\renewcommand{\headrulewidth}{0.5pt}
+
+\renewcommand{\footrulewidth}{0.5pt}
+
+
+% Chapter title styling
+\titleformat{\chapter}[display]
+  {\normalfont\huge\bfseries\centering}{\chaptertitlename\ \thechapter}{15pt}{\Huge}
+\titlespacing*{\chapter}{0pt}{10pt}{25pt}
+
+\titleformat{\section}
+  {\normalfont\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+% Graphics path
+\graphicspath{{./}}
+
+\renewcommand{\contentsname}{CONTENTS}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\renewcommand{\listtablename}{LIST OF TABLES}
+
+\begin{document}
+
+% ==============================================================================
+% COVER PAGE
+% ==============================================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \singlespacing
+  \begin{center}
+    \vspace*{0.6cm}
+    {\Large\bfseries EFFICIENT DDoS-SPECIFIC ONLINE INTRUSION DETECTION WITH EXPLAINABLE CONCEPT DRIFT ADAPTATION\par}
+    \vspace{1.4cm}
+    {\large\bfseries Project Phase 1 Report\par}
+    \vspace{1.0cm}
+    {\normalsize\itshape submitted by\par}
+    \vspace{0.6cm}
+    {\normalsize\bfseries ABHINANDH BIJU MATHEW (PTA23CC002)\par}
+    \vspace{0.15cm}
+    {\normalsize\bfseries AMRUTHA SIVANI T.B (PTA23CC015)\par}
+    \vspace{0.15cm}
+    {\normalsize\bfseries KARTIK ANIL (PTA23CC036)\par}
+    \vspace{0.15cm}
+    {\normalsize\bfseries SIDHARTH DILEEP (PTA23CC054)\par}
+    \vspace{1.0cm}
+    {\normalsize to\par}
+    \vspace{0.2cm}
+    {\normalsize\bfseries the APJ Abdul Kalam Technological University\par}
+    \vspace{0.2cm}
+    {\normalsize\itshape in partial fulfilment of the requirements for the award of the\par}
+    \vspace{0.2cm}
+    {\normalsize\bfseries Degree of Bachelor of Technology in Computer Science and Engineering\par}
+    {\normalsize\bfseries (Cyber Security)\par}
+    \vspace{1.0cm}
+    {\normalsize\itshape Under the guidance of\par}
+    \vspace{0.2cm}
+    {\normalsize\bfseries Mr. Jaik Alex\par}
+    {\small Assistant Professor\par}
+    {\small Department of Computer Science and Engineering (Cyber Security)\par}
+    \vspace{1.2cm}
+    \includegraphics[width=2.8cm]{cek_logo.png}\par
+    \vspace{0.8cm}
+    {\normalsize\bfseries Department of Computer Science \& Engineering (Cyber Security)\par}
+    {\normalsize\bfseries College of Engineering Kallooppara\par}
+    {\normalsize Pathanamthitta\par}
+    \vspace{0.5cm}
+    {\normalsize\bfseries October 2026\par}
+  \end{center}
+\end{titlepage}
+
+% Front matter: no running header/footer rules (page number only)
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% ==============================================================================
+% DECLARATION
+% ==============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+  {\Large\bfseries DECLARATION\par}
+\end{center}
+\vspace{1.2cm}
+\begingroup\setstretch{1.55}
+
+\noindent We undersigned hereby declare that the Project Phase 1 report entitled \textbf{``EFFICIENT DDoS-SPECIFIC ONLINE INTRUSION DETECTION WITH EXPLAINABLE CONCEPT DRIFT ADAPTATION''} submitted for partial fulfillment of the requirements for the award of degree of Bachelor of Technology of the APJ Abdul Kalam Technological University, Kerala is a bonafide work done by us under the supervision of Head of the Department \textbf{\nm{Mr.~Raj~Kumar~T}}, Department of Computer Science and Engineering (Cyber Security); Project Coordinator \textbf{\nm{Mrs.~Shilpa~Harrison}}, Assistant Professor, Department of Computer Science and Engineering (Cyber Security); and Project Guide \textbf{\nm{Mr.~Jaik~Alex}}, Assistant Professor, Department of Computer Science and Engineering (Cyber Security). This submission represents our ideas in our own words and where ideas or words of others have been included, we have adequately and accurately cited and referenced the original sources. We also declare that we have adhered to ethics of academic honesty and integrity and have not misrepresented or fabricated any data or idea or fact or source in our submission. We understand that any violation of the above will be a cause for disciplinary action by the institute and/or the University and can also evoke penal action from the sources which have thus not been properly cited or from whom proper permission has not been obtained. This report has not been previously formed the basis for the award of any degree, diploma or similar title of any other University.
+
+\vspace{2.2cm}
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+  \textbf{Place:} Pathanamthitta\\[0.1cm]
+  \textbf{Date:} 06-10-2026
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+  \raggedleft
+  Abhinandh Biju Mathew\\[0.1cm]
+  Amrutha Sivani T.B\\[0.1cm]
+  Kartik Anil\\[0.1cm]
+  Sidharth Dileep
+\end{minipage}
+
+% ==============================================================================
+% CERTIFICATE
+% ==============================================================================
+\newpage
+\thispagestyle{empty}
+
+\begin{center}
+  {\large\bfseries DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\par}
+  {\large\bfseries (CYBER SECURITY)\par}
+  \vspace{0.2cm}
+  {\large\bfseries COLLEGE OF ENGINEERING KALLOOPPARA\par}
+  {\normalsize PATHANAMTHITTA -- 689603\par}
+    \vspace{0.4cm}
+    \includegraphics[width=2.2cm]{cek_logo.png}\par
+    \vspace{0.4cm}
+    {\Large\bfseries CERTIFICATE\par}
+\end{center}
+\vspace{0.5cm}
+
+\noindent This is to certify that the Project Phase 1 report entitled \textbf{``EFFICIENT DDoS-SPECIFIC ONLINE INTRUSION DETECTION WITH EXPLAINABLE CONCEPT DRIFT ADAPTATION''} submitted by \textbf{\nm{Abhinandh Biju Mathew} \nm{(PTA23CC002)}}, \textbf{\nm{Amrutha Sivani T.B} \nm{(PTA23CC015)}}, \textbf{\nm{Kartik Anil} \nm{(PTA23CC036)}}, and \textbf{\nm{Sidharth Dileep} \nm{(PTA23CC054)}} in partial fulfillment with the requirements for the award of the Degree of \textbf{Bachelor of Technology in Computer Science and Engineering (Cyber Security)} of APJ Abdul Kalam Technological University is a bonafide record of the Project Phase 1 work carried out by them under our guidance and supervision.
+
+\vspace{2.0cm}
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+  \textbf{Internal Guide}\\[1.8cm]
+  \textbf{\nm{Mr.~Jaik~Alex}}\\
+  {\small\raggedright Assistant Professor\\
+  Department of Computer Science and Engineering (Cyber Security)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \textbf{Project Coordinator}\\[1.8cm]
+  \textbf{\nm{Mrs.~Shilpa~Harrison}}\\
+  {\small\raggedright Assistant Professor\\
+  Department of Computer Science and Engineering (Cyber Security)}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.32\textwidth}
+  \textbf{Head of Department}\\[1.8cm]
+  \textbf{\nm{Mr.~Raj~Kumar~T}}\\
+  {\small\raggedright Professor \& Head\\
+  Department of Computer Science and Engineering (Cyber Security)}
+\end{minipage}
+
+\endgroup
+
+% ==============================================================================
+% ACKNOWLEDGEMENT
+% ==============================================================================
+\newpage
+\thispagestyle{plain}
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\begin{center}
+  {\Large\bfseries ACKNOWLEDGEMENT\par}
+\end{center}
+\vspace{1.2cm}
+\begingroup\setstretch{1.7}
+
+\noindent We take this occasion to thank God almighty for blessing us with his grace and taking our endeavour to a successful culmination. We extend our sincere and heartfelt thanks to the Principal \textbf{\nm{Dr.~Deepa~J}}, College of Engineering Kallooppara; the Head of the Department \textbf{\nm{Mr.~Raj~Kumar~T}}, Professor, Department of Computer Science and Engineering (Cyber Security); our project coordinator \textbf{\nm{Mrs.~Shilpa~Harrison}}, Assistant Professor, Department of Computer Science and Engineering (Cyber Security); and our project guide \textbf{\nm{Mr.~Jaik~Alex}}, Assistant Professor, Department of Computer Science and Engineering (Cyber Security), College of Engineering Kallooppara, for providing us with the right guidance and advice at the crucial junctures and for showing us the right way. We express our sincere gratitude to all the faculty and staff members of the Department of Computer Science and Engineering for their continuous support, constructive critiques, and technical suggestions throughout the formulation of our system design. Last but not least, we would like to thank our parents for their constant motivation, patience, and moral support, and our fellow students and friends who supported us with valuable contributions, discussions, and encouragement throughout the course of this work.
+
+\vspace{1.5cm}
+\noindent
+\begin{flushright}
+  Abhinandh Biju Mathew\\
+  Amrutha Sivani T.B\\
+  Kartik Anil\\
+  Sidharth Dileep
+\end{flushright}
+
+\endgroup
+
+% ==============================================================================
+% ABSTRACT
+% ==============================================================================
+\newpage
+\thispagestyle{plain}
+
+\begin{center}
+  {\Large\bfseries ABSTRACT\par}
+\end{center}
+\vspace{0.8cm}
+\begingroup
+
+\noindent Distributed Denial of Service (DDoS) attacks are among the most critical threats to network infrastructure. Attackers continuously rotate protocols, vary attack rates, and blend volumetric floods with application-layer requests, so the statistical distribution of network traffic shifts over time, a phenomenon known as concept drift. Traditional machine learning-based Intrusion Detection Systems (IDS) rely on static offline training and degrade when traffic changes. Existing adaptive frameworks address drift, but they are generic in scope, process high-dimensional feature spaces (79+ flow features), and retrain the model on every statistical alarm, which makes them computationally costly and vulnerable to transient traffic spikes such as benign flash crowds. This Project Phase 1 report presents the design of an \textbf{Efficient DDoS-Specific Online Intrusion Detection System with Explainable Concept Drift Adaptation}, building on the UME\_CDD and KSWIN drift detection framework of Drago et al. (2026). The design introduces four innovations: (1) specialization for volumetric, reflection, and protocol DDoS attacks instead of generic multi-class detection; (2) ExtraTrees-based feature selection that reduces the 79 flow features to the top-20, cutting dimensionality by about 75\%; (3) a ``Confirm-Before-Adapt'' persistence filter that retrains the model only when a drift alarm persists for $P \ge 3$ consecutive windows, followed by a five-batch cooldown; and (4) a multi-dataset evaluation plan with CIC-DDoS2019 as the primary benchmark and LSNM2024 v2 and DDoS-Sandbox for cross-dataset generalization. Drift events remain explainable because the engine tracks feature-importance profiles, so each adaptation can be traced to the flow features that changed. The system is specified through an architecture diagram, an operational flowchart, data flow diagrams (Levels 0 to 2), a sequence diagram, and an entity-relationship schema, together with its hardware and software requirements and a 16-week project plan. The planned evaluation covers detection accuracy, precision, recall, F1-score, false positive rate, detection latency, throughput, and the reduction in unnecessary retraining cycles. Implementation and experimental validation are planned for the next phase.
+
+\vspace{0.6cm}
+\noindent\textbf{Keywords:} DDoS Detection, Online Machine Learning, Concept Drift, KSWIN, UME\_CDD, Feature Selection, Drift Confirmation, Adaptive Intrusion Detection, CIC-DDoS2019, Stream Learning.
+\endgroup
+
+% ==============================================================================
+% TABLES OF CONTENTS, FIGURES, TABLES, ABBREVIATIONS
+% ==============================================================================
+\newpage
+{\titlespacing*{\chapter}{0pt}{-45pt}{10pt}
+\setstretch{1.6}
+\tableofcontents
+}
+
+\newpage
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\thispagestyle{plain}
+{\setstretch{1.9}
+\begin{center}
+  {\Large\bfseries LIST OF FIGURES\par}
+\end{center}
+\vspace{0.4cm}
+\makeatletter\@starttoc{lof}\makeatother
+}
+
+\newpage
+\thispagestyle{plain}
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+{\setstretch{1.9}
+\begin{center}
+  {\Large\bfseries LIST OF TABLES\par}
+\end{center}
+\vspace{0.4cm}
+\makeatletter\@starttoc{lot}\makeatother
+}
+
+\newpage
+\thispagestyle{plain}
+\addcontentsline{toc}{chapter}{ABBREVIATIONS}
+\begin{center}
+  {\Large\bfseries ABBREVIATIONS\par}
+\end{center}
+\vspace{0.6cm}
+
+\begin{tabular}{ll}
+  \textbf{API} & Application Programming Interface\\
+  \textbf{AUC} & Area Under the Receiver Operating Characteristic Curve\\
+  \textbf{CIC} & Canadian Institute for Cybersecurity\\
+  \textbf{CLI} & Command-Line Interface\\
+  \textbf{CPU} & Central Processing Unit\\
+  \textbf{CSV} & Comma-Separated Values\\
+  \textbf{DDoS} & Distributed Denial of Service\\
+  \textbf{DFD} & Data Flow Diagram\\
+  \textbf{DoS} & Denial of Service\\
+  \textbf{ER} & Entity-Relationship\\
+  \textbf{FN} & False Negative\\
+  \textbf{FP} & False Positive\\
+  \textbf{FPR} & False Positive Rate\\
+  \textbf{GPU} & Graphics Processing Unit\\
+  \textbf{IDS} & Intrusion Detection System\\
+  \textbf{IP} & Internet Protocol\\
+  \textbf{KS} & Kolmogorov-Smirnov\\
+  \textbf{KSWIN} & Kolmogorov-Smirnov Windowing\\
+  \textbf{MCC} & Matthews Correlation Coefficient\\
+  \textbf{ML} & Machine Learning\\
+  \textbf{NIC} & Network Interface Card\\
+  \textbf{OS} & Operating System\\
+  \textbf{PCAP} & Packet Capture\\
+  \textbf{RAM} & Random Access Memory\\
+  \textbf{ROC} & Receiver Operating Characteristic\\
+  \textbf{SGD} & Stochastic Gradient Descent\\
+  \textbf{SOC} & Security Operations Center\\
+  \textbf{SSD} & Solid State Drive\\
+  \textbf{TCP} & Transmission Control Protocol\\
+  \textbf{TN} & True Negative\\
+  \textbf{TP} & True Positive\\
+  \textbf{TPR} & True Positive Rate\\
+  \textbf{UDP} & User Datagram Protocol\\
+  \textbf{UME\_CDD} & Unsupervised Metric for Explainable Concept Drift Detection\\
+\end{tabular}
+
+% ==============================================================================
+% CHAPTER 1: INTRODUCTION
+% ==============================================================================
+\newpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% Header/footer on every page from the Introduction onward (including chapter opening pages)
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+\fancyhead[L]{\footnotesize\leftmark}
+\fancyhead[R]{\scriptsize\parbox[t]{0.72\textwidth}{\raggedleft\projectheader}}
+\fancyfoot[C]{}\fancyfoot[L]{\small College of Engineering Kallooppara}\fancyfoot[R]{\thepage}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyhead[L]{\footnotesize\leftmark}%
+  \fancyhead[R]{\scriptsize\parbox[t]{0.72\textwidth}{\raggedleft\projectheader}}%
+  \fancyfoot[L]{\small College of Engineering Kallooppara}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0.5pt}%
+  \renewcommand{\footrulewidth}{0.5pt}%
+}
+
+\chapter{INTRODUCTION}
+
+\section{Background}
+The relentless expansion of global telecommunications, cloud computing, and internet-connected services has made network infrastructure the lifeblood of contemporary commerce, governance, and daily life. Simultaneously, the threat surface presented by these networks has expanded exponentially. Among all categories of cyberattacks, Distributed Denial of Service (DDoS) remains one of the most destructive and operationally crippling. Unlike stealthy exfiltration campaigns, DDoS attacks weaponize massive volumes of distributed traffic to overwhelm bandwidth, exhaust system state tables, and deny legitimate users access to critical online resources~\cite{mirkovic2004,zargar2013}. Recent threat landscape reports from Cloudflare and major cybersecurity agencies confirm that DDoS attacks have grown not only in sheer volumetric scale (frequently exceeding terabits per second) but also in dynamic sophistication. Modern attackers seamlessly rotate protocols, blend volumetric floods with application-layer requests, and alter transmission characteristics over time to bypass perimeter defenses~\cite{cloudflare2026}.
+
+To counter these threats, security researchers have developed Machine Learning-based Intrusion Detection Systems (IDS). Unlike legacy signature-matching firewalls, which depend on pre-compiled rule sets and fail against novel attack vectors, ML-driven IDSs learn statistical profiles of network traffic to distinguish normal traffic from malicious anomalies. However, deploying machine learning within live, high-throughput network environments presents severe theoretical and practical challenges. In real networks, traffic distributions do not remain stationary; user behavior, legitimate server traffic, and malicious attack techniques constantly evolve. This non-stationarity leads to \emph{concept drift}---a statistical phenomenon where the relationship between input features and target labels shifts over time, causing static offline models to degrade precipitously~\cite{gama2014,lu2019}.
+
+\section{Existing Systems}
+Existing network intrusion detection systems deployed in production and described in academic literature fall largely into two broad categories:
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{Static Offline Machine Learning and Deep Learning IDSs:} The overwhelming majority of published research relies on static offline architectures. In these systems, deep neural networks (RNNs, GRUs, or CNNs)~\cite{ramzan2023} or traditional classifiers (Random Forests, Support Vector Machines) are trained on a fixed historical dataset and deployed without continuous learning mechanisms. While these models report high offline classification accuracy (often exceeding 98\%), they suffer catastrophic performance collapse when exposed to unseen traffic shifts or novel attack variations~\cite{cantone2024}. Retraining static models requires collecting large batches of freshly labeled traffic, executing computationally intensive offline training cycles, and interrupting active monitoring.
+  \item \textbf{Generic Online Adaptive IDSs:} To address non-stationarity, recent research has explored incremental online learning and streaming drift detectors (such as ADWIN~\cite{bifet2007} or standard KSWIN~\cite{raab2020}). However, existing adaptive frameworks are designed as generic, catch-all intrusion detectors targeting dozens of disparate attack types (e.g., port scans, privilege escalation, worms, botnets). These generic frameworks process high-dimensional feature representations (typically 79 to 84 flow attributes) and trigger unconditional model adaptation upon every statistical alarm~\cite{drago2026}. As a result, they suffer from three critical bottlenecks: high per-packet processing latency, excessive computational retraining overhead, and severe vulnerability to false adaptations triggered by temporary benign traffic bursts.
+\end{enumerate}
+
+\section{Problem Statement}
+In dynamic, high-throughput network environments, existing intrusion detection architectures fail to provide an effective balance between rapid detection throughput, low computational overhead, and robust adaptation to evolving DDoS traffic. Specifically:
+\begin{itemize}
+  \item \textbf{Generic Scope Inefficiency:} Current online IDSs attempt to classify all intrusion categories simultaneously, introducing unnecessary algorithmic complexity and latency that hinder their ability to keep pace with high-rate volumetric DDoS floods.
+  \item \textbf{High-Dimensional Latency:} Analyzing the full 79+ feature spaces generated by network flow collectors (such as CICFlowMeter) imposes severe feature computation and memory overheads, making real-time streaming classification infeasible on standard commodity computing hardware.
+  \item \textbf{Unconditional Over-Adaptation:} State-of-the-art drift-aware frameworks trigger expensive model retraining upon every statistical alarm. In live network operations, transient traffic spikes (such as benign flash crowds or brief network jitter) trigger false drift alarms, causing the model to adapt unnecessarily, waste computational resources, and risk catastrophic forgetting of previous normal baselines.
+  \item \textbf{Single-Dataset Validation Bias:} Prior works predominantly evaluate models on isolated, single datasets, failing to validate whether the detection and adaptation mechanisms generalize across diverse topological environments and independent traffic distributions~\cite{cantone2024}.
+\end{itemize}
+
+\noindent This project addresses these challenges by designing an efficient, domain-specialized online DDoS IDS featuring compact feature reduction, explainable concept drift detection, and a mathematical persistence confirmation filter that suppresses false retraining cycles.
+
+\section{Objectives}
+The primary objectives of this Project Phase 1 report are:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{DDoS Domain Specialization:} Design an online streaming IDS framework focused specifically on detecting and mitigating high-throughput DDoS attack vectors.
+  \item \textbf{Feature Space Reduction:} Formulate an ExtraTrees-based feature selection methodology~\cite{geurts2006} to identify a minimal, highly discriminative subset of 20 network flow features, reducing dimensionality by approximately 75\% while retaining statistical attack signatures.
+  \item \textbf{Explainable Concept Drift Architecture:} Adapt the Unsupervised Metric for Explainable Concept Drift Detection (UME\_CDD)~\cite{drago2026} alongside Kolmogorov-Smirnov Windowing (KSWIN)~\cite{raab2020} to monitor feature-importance shifts in real time without requiring continuous external labeling.
+  \item \textbf{Confirm-Before-Adapt Persistence Protocol:} Formulate a mathematical confirmation filter that enforces a multi-window persistence requirement ($P \ge 3$) to distinguish persistent structural drift from transient traffic fluctuations before initiating model adaptation.
+  \item \textbf{Architectural \& Relational Design:} Fully specify the system architecture, operational workflows, Context Level DFD 0, Subsystem DFD 1, Detailed DFD Level 2, and Entity-Relationship schemas.
+  \item \textbf{Multi-Dataset Experimental Roadmap:} Establish a phased experimental evaluation plan utilizing the CIC-DDoS2019 benchmark~\cite{sharafaldin2019} alongside cross-dataset generalization frameworks (LSNM2024 v2 and DDoS-Sandbox).
+\end{enumerate}
+
+\section{Scope}
+
+\subsection{Methodology}
+The proposed system employs an end-to-end online stream learning methodology. Live or replayed network flows are ingested sequentially in configurable batch windows. Raw flow records are cleaned, normalized, and projected onto a pre-selected 20-feature subspace. An incremental linear classifier (SGD with logistic loss) predicts class labels in real time. Concurrently, an unsupervised drift profiler computes feature-importance displacement vectors across sliding windows. When statistical divergence exceeds critical thresholds, a persistence state counter tracks consecutive alarm occurrences. If drift persists across consecutive windows, the model executes selective adaptation and initiates a refractory cooldown period; if the alarm is transient, it is suppressed without modifying model weights.
+
+\subsection{Assumptions}
+\begin{itemize}
+  \item Network traffic is provided either as pre-captured network flow records (CSV/Parquet format generated by flow tools such as CICFlowMeter) or through live network socket interfaces.
+  \item An initial warm-up batch of representative baseline traffic is available to fit the offline feature reduction model and initialize the online classifier weights.
+  \item Ground-truth class labels are available during periodic confirmed adaptation intervals to support supervised incremental weight updating.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item The system specializes purely in DDoS attack detection; non-DDoS intrusions (e.g., SQL injection, local privilege escalation) fall outside its analytical scope.
+  \item Incremental linear models (SGD), while computationally lightweight and suited for line-rate streaming, have lower representational capacity compared to deep non-linear neural networks.
+  \item In Phase 1, empirical validation is centered on the CIC-DDoS2019 benchmark, with multi-dataset cross-evaluation planned for subsequent phases.
+\end{itemize}
+
+\section{Organization of the Report}
+The remainder of this report is organized as follows:
+\begin{itemize}
+  \item \textbf{Chapter 2 (Literature Survey)} reviews five foundational works on DDoS-oriented intrusion detection, feature selection, and concept drift adaptation, and identifies the research gaps that motivate this project.
+  \item \textbf{Chapter 3 (Methodology)} explains the proposed system and its four architectural innovations, together with the decision procedure of the persistence filter.
+  \item \textbf{Chapter 4 (System Requirements)} lists the expected, hardware, software, functional, and non-functional requirements of the system.
+  \item \textbf{Chapter 5 (Designing and Planning)} presents the architecture, operational flowchart, data flow diagrams, sequence diagram, entity-relationship schema, evaluation metrics, and the project schedule.
+  \item \textbf{Chapter 6 (Conclusion)} summarizes the work completed in Phase 1 and the work planned for the next phase.
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 2: LITERATURE SURVEY
+% ==============================================================================
+\chapter{LITERATURE SURVEY}
+
+\litheading{Salvatore Drago et al. (2026)}{Salvatore Drago et al.\ (2026)~\cite{drago2026} proposed \emph{UME\_CDD}, an unsupervised online intrusion detection framework with explainable concept drift detection and adaptation phases.}
+The paper, titled \emph{Online Framework for Intrusion Detection Systems with Explainable Concept Drift Detection and Adaptation Phases}, was presented at ITASEC \& SERICS 2026 and published in the CEUR Workshop Proceedings (Vol.~4198, Paper~54). It addresses concept drift, the situation in which the statistical properties of network traffic change over time, so that a classifier trained on past data gradually loses accuracy. Instead of relying on labelled data to notice this loss, the framework works in an unsupervised manner and is organized into a drift detection phase and an adaptation phase. The detection phase is built on UME\_CDD (Unsupervised Metric for Explainable Concept Drift Detection), which operates under the hypothesis that distributional shifts in network traffic first appear as displacements in the relative \emph{feature importance} of the input features. UME\_CDD therefore monitors dynamic feature-importance profiles and applies non-parametric Kolmogorov-Smirnov Windowing (KSWIN)~\cite{raab2020} distance tests over sliding windows to decide whether the current profile differs significantly from a reference profile. When drift is detected, the adaptation phase updates the active model incrementally, and the authors report an average labeling cost of only about 5.4\%, meaning that adaptation needs ground-truth labels for just a small share of the traffic. Because the alarms are expressed through feature importance, the framework also tells the analyst which features have shifted, which gives it its explainability.
+
+Despite these advantages, the framework has limitations that matter for DDoS defence. It is generic in scope, it is not optimized for the throughput demands of DDoS traffic, and it does not reduce the high-dimensional feature space. Most importantly, it triggers model adaptation unconditionally upon every KSWIN alarm and has no confirmation or persistence stage. A short, benign surge such as a flash crowd can therefore raise an alarm and cause a retraining cycle that is not needed, which wastes computation and interrupts active monitoring. This paper is the baseline of the present project: the proposed system keeps the UME\_CDD and KSWIN detection core and adds a persistence confirmation stage, a DDoS-specific scope, and a reduced feature space to remove exactly these weaknesses.
+
+\litheading{Muhammad Ramzan et al. (2023)}{Muhammad Ramzan et al.\ (2023)~\cite{ramzan2023} evaluated deep learning architectures for DDoS attack detection on the CIC-DDoS2019 benchmark and identified a compact set of top-20 features using ExtraTrees.}
+The paper, titled \emph{DDoS Attack Detection in Network Traffic Using Deep Learning Algorithm}, was published in MDPI \emph{Sensors} (Vol.~23, No.~20, p.~8642, 2023). The authors evaluated deep learning architectures, namely recurrent neural networks (RNNs) and gated recurrent units (GRUs), for classifying DDoS attacks on the comprehensive CIC-DDoS2019 benchmark, which contains benign traffic and a wide range of DDoS attack types. A major contribution of the study is its treatment of dimensionality. Network flow records contain dozens of statistical features, and many of them are redundant or carry little discriminative information. The authors used an ExtraTrees (extremely randomized trees)~\cite{geurts2006} classifier to rank the features by importance and showed that the feature space can be reduced to the \textbf{top-20 most relevant features} while the models still retain 96\% to 98\% classification accuracy across varied attack types.
+
+The results show that a compact subset of features is sufficient for accurate DDoS classification, which directly supports the 20-feature design of this project. The study has important limitations, however. The deep recurrent models are complex black-box networks that need substantial computational resources and give no explanation of their decisions. The experiments are strictly offline and static, with the data split once into training and testing sets, so the study provides no mechanism for handling streaming concept drift or online adaptation. In the proposed system, the ExtraTrees ranking is adopted for feature selection, while the heavy deep networks are replaced by a lightweight incremental classifier that can be updated as the traffic changes.
+
+\litheading{N. Kayambu et al. (2026)}{N. Kayambu et al.\ (2026)~\cite{kayambu2026} compared feature selection methods on a DDoS attack dataset to measure their effect on classification accuracy and computational cost.}
+The paper, titled \emph{Performance Comparison of Feature Selection Methods on DDoS Attack Dataset}, was presented at the IEEE International Conference on Computational Intelligence and Communication Networks (CICN) 2026. It is an empirical benchmarking study of three families of feature selection techniques applied to DDoS traffic: Correlation-based selection, which removes features that are strongly correlated with each other or weakly related to the class label; Information Gain, which ranks features by how much they reduce the uncertainty about the class; and Recursive Feature Elimination, which repeatedly trains a model and removes the weakest features. The authors measured how each method affects classification accuracy and computational cost. They found that reducing the feature dimensionality from 79 down to between 5 and 20 features preserves more than 96\% classification accuracy, while reducing the training execution time by 48\% and the testing latency by 75\%.
+
+These results are particularly relevant for streaming detection, where every flow must be classified within a tight latency budget, and they justify reducing the feature space of the proposed system from 79 to 20 features. The analysis, however, was conducted purely in an offline, static setting. It did not examine whether removing features affects the tracking of concept drift online, and it did not consider drift explainability, even though a smaller feature set also changes what a feature-importance-based drift detector can observe. The proposed design addresses this gap by combining the reduced feature set with the UME\_CDD drift engine and by evaluating the two together.
+
+\litheading{A. K. Sharma and M. Tiwari (2026)}{A. K. Sharma and M. Tiwari (2026)~\cite{sharma2026} proposed \emph{FeDrift}, a feature-level drift evolution framework for adaptive DDoS detection in dynamic networks.}
+The paper, titled \emph{FeDrift: Feature-Level Drift Evolution Analysis for Adaptive DDoS Detection in Dynamic Networks}, was published in the International Journal of Engineering Research \& Technology (IJERT), Vol.~15, No.~6, 2026. It proposes FeDrift, a framework that studies how drift evolves at the level of individual features in order to adapt a DDoS detector to dynamic network conditions. The paper introduced an adaptive statistical threshold of the form $\mu + 0.5\sigma$, computed from the statistics of the monitored values, together with a confirmation mechanism that verifies the drift before retraining is triggered. This confirmation step prevented unnecessary retraining on short-lived fluctuations and reduced the redundant retraining cycles by 93.33\%, while the system still achieved a detection accuracy of 99.71\%.
+
+FeDrift is the closest precursor of the Confirm-Before-Adapt filter proposed in this project, because it also verifies drift before spending effort on retraining. Its weaknesses are the points where the proposed design differs. The confirmation threshold was heuristic rather than derived from formal statistical hypothesis testing, so there is no guarantee on how often false alarms pass the check. The evaluation was limited to a single synthetic binary dataset, which limits confidence in how well the results carry over to real, multi-class DDoS traffic, and the actual CPU and memory savings were not quantified. The proposed system instead pairs a formal KSWIN hypothesis test with a persistence requirement of $P \ge 3$ consecutive windows and a cooldown period, and it will be evaluated on realistic benchmark datasets.
+
+\litheading{M. Cantone et al. (2024)}{M. Cantone et al.\ (2024)~\cite{cantone2024} conducted a cross-dataset generalization study of machine learning models for network intrusion detection.}
+The paper, titled \emph{Machine Learning in Network Intrusion Detection: A Cross-Dataset Generalization Study}, was published in \emph{IEEE Access} (Vol.~12, pp.~144489--144508, 2024). Most intrusion detection research trains and tests a model on the same dataset, which can hide how brittle the model really is. The authors therefore evaluated machine learning models across several benchmarks (CIC-IDS2017, CSE-CIC-IDS2018, and UNSW-NB15), training on one dataset and testing on another. They uncovered a severe collapse in performance: the Matthews Correlation Coefficient (MCC), a balanced measure of classification quality, dropped from 94.63\% down to 29.35\% when models trained on one dataset were tested on another. The authors also showed that compact feature sets of three to five features significantly improved cross-dataset transferability, because fewer features curb classifier overfitting to dataset-specific artefacts.
+
+This study explains why the proposed project does not rely on a single dataset. Strong results on one benchmark do not guarantee that the detector will work on other traffic, so the evaluation plan uses CIC-DDoS2019 as the primary benchmark and adds LSNM2024 v2 and DDoS-Sandbox to test generalization. The study also supports the use of a compact feature set. Its limitation is that it followed a purely static protocol. It did not include active stream recovery, online incremental retraining, or concept drift adaptation, so it shows that the problem exists but does not offer a way for a deployed model to recover when the traffic changes.
+
+\litheading{Summary of Literature Survey}{Summary of Literature Survey}
+Table~\ref{tab:lit_summary} synthesizes the key contributions and limitations of the five reviewed works and highlights how the proposed system design directly addresses the identified research gaps.
+
+{\small
+\begin{xltabular}{\textwidth}{P{2.7cm} A B C}
+  \caption{Summary of Literature Survey}\label{tab:lit_summary}\\
+  \toprule
+  \textbf{Author(s) \& Year} & \textbf{Key Contribution} & \textbf{Identified Limitation} & \textbf{Relevance to Our Project} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{l}{\small\itshape Table~\thetable\ (continued)}\\
+  \toprule
+  \textbf{Author(s) \& Year} & \textbf{Key Contribution} & \textbf{Identified Limitation} & \textbf{Relevance to Our Project} \\
+  \midrule
+  \endhead
+  \midrule
+  \multicolumn{4}{r}{\small\itshape Continued on next page}\\
+  \endfoot
+  \bottomrule
+  \endlastfoot
+  S. Drago et al. (2026)\newline{\footnotesize ITASEC \& SERICS 2026}
+    & UME\_CDD: unsupervised, explainable drift detection that monitors feature-importance profiles with KSWIN tests and adapts the model incrementally at about 5.4\% labeling cost.
+    & Generic scope, not optimized for DDoS throughput; adapts on every KSWIN alarm with no confirmation stage, so transient spikes cause false retraining.
+    & Baseline framework of this project; we keep UME\_CDD + KSWIN and add a persistence confirmation stage. \\
+  \addlinespace[3pt]
+  M. Ramzan et al. (2023)\newline{\footnotesize MDPI Sensors}
+    & RNN and GRU models on CIC-DDoS2019; ExtraTrees ranking shows that the top-20 features keep 96--98\% accuracy across attack types.
+    & Black-box deep networks with heavy computation; strictly offline and static, with no drift handling or online adaptation.
+    & Adopts the ExtraTrees top-20 feature reduction; replaces heavy networks with a lightweight online classifier. \\
+  \addlinespace[3pt]
+  N. Kayambu et al. (2026)\newline{\footnotesize IEEE CICN 2026}
+    & Benchmarked Correlation-based, Information Gain, and RFE; cutting 79 features to 5--20 keeps over 96\% accuracy with 48\% faster training and 75\% lower testing latency.
+    & Offline, static evaluation only; does not study the effect of feature reduction on online drift tracking or explainability.
+    & Justifies the 79-to-20 reduction for low-latency streaming; tested together with the drift engine. \\
+  \addlinespace[3pt]
+  A. K. Sharma \& M. Tiwari (2026)\newline{\footnotesize IJERT}
+    & FeDrift: adaptive threshold ($\mu + 0.5\sigma$) with a confirmation step cut redundant retraining by 93.33\% at 99.71\% accuracy.
+    & Heuristic threshold without formal hypothesis testing; one synthetic binary dataset; CPU and memory savings not quantified.
+    & Closest precursor of the Confirm-Before-Adapt filter ($P \ge 3$ windows plus cooldown), built on formal KSWIN tests. \\
+  \addlinespace[3pt]
+  M. Cantone et al. (2024)\newline{\footnotesize IEEE Access}
+    & Cross-dataset study (CIC-IDS2017, CSE-CIC-IDS2018, UNSW-NB15): MCC fell from 94.63\% to 29.35\%; 3--5 features improved transferability.
+    & Purely static protocol; no active stream recovery, online retraining, or drift adaptation.
+    & Motivates the multi-dataset evaluation plan (CIC-DDoS2019, LSNM2024 v2, DDoS-Sandbox) and compact feature sets. \\
+  \midrule
+  \textbf{Proposed System} & \textbf{DDoS-specific online IDS: top-20 features, UME\_CDD + KSWIN, persistence filter.} & \textbf{Addresses all above limitations in one explainable streaming design.} & \textbf{Unified Design} \\
+\end{xltabular}
+}
+
+% ==============================================================================
+% CHAPTER 3: METHODOLOGY
+% ==============================================================================
+\chapter{METHODOLOGY}
+
+\section{Proposed System Overview}
+The proposed system is an online, streaming intrusion detection architecture designed specifically for high-throughput network environments subject to evolving DDoS attack patterns. Operating entirely on sequential data streams, the system ingests network flows in discrete batch intervals ($B$). The overall pipeline integrates four core subsystems:
+\begin{enumerate}
+  \item \textbf{Preprocessing and Normalization Subsystem:} Ingests streaming network records, strips metadata identifiers, replaces mathematical singularities (infinities/NaNs), and maps flow metrics to standardized numerical representations.
+  \item \textbf{Compact Feature Extraction Subsystem:} Projects high-dimensional flow records onto a compact 20-feature subspace pre-selected via tree-based importance ranking.
+  \item \textbf{Online Incremental Classification Subsystem:} Classifies flows in real time using an adaptive Stochastic Gradient Descent (SGD) model with logistic loss, outputting binary predictions (\emph{Normal} vs \emph{DDoS}) and class probability scores.
+  \item \textbf{Two-Tier Drift Management Subsystem:} Employs UME\_CDD to compute feature-importance displacement profiles and applies KSWIN statistical window tests combined with a persistence confirmation filter ($P \ge 3$) to govern selective model adaptation.
+\end{enumerate}
+
+\section{The Four Architectural Innovations}
+
+\subsection{DDoS-Specific Domain Specialization}
+Conventional intrusion detection frameworks attempt to identify a broad spectrum of network anomalies, ranging from stealthy multi-stage intrusions to port scans and privilege escalation attacks. This broad scope necessitates complex multi-class decision boundaries and high-dimensional feature monitoring. In contrast, our proposed architecture focuses exclusively on Distributed Denial of Service attacks. By specializing the detection engine purely on volumetric, reflection amplification, and transport-layer protocol floods, the system eliminates non-DDoS algorithmic branches, achieving high packet throughput and sub-millisecond decision latency.
+
+\subsection{Compact Feature Space Reduction}
+Standard network flow feature extraction tools (such as CICFlowMeter) generate 79 to 84 statistical metrics per flow. Extracting, storing, and updating models across 80 dimensions creates severe operational bottlenecks in streaming pipelines. Building upon the empirical findings of Ramzan et al. (2023)~\cite{ramzan2023} and Kayambu et al. (2026)~\cite{kayambu2026}, our methodology integrates an ExtraTrees feature selection module~\cite{geurts2006}. During initial warm-up, the ensemble evaluates Gini impurity reduction across all features and isolates the top-20 most discriminative attributes (including \emph{Flow Duration, Total Fwd Packets, Flow Bytes/s, Fwd Packet Length Max, Flow IAT Mean,} and \emph{Init Win Bytes Forward}). This compact feature subset reduces memory footprint by approximately 75\% while retaining statistical attack signatures.
+
+\subsection{Confirm-Before-Adapt Drift Management}
+The central theoretical innovation of our architecture is the two-tier ``Confirm-Before-Adapt'' mechanism, designed to overcome the over-adaptation flaw of the reference framework~\cite{drago2026}. The drift management engine operates in two sequential tiers:
+\begin{itemize}
+  \item \textbf{Tier 1: Feature-Level Drift Profiling (UME\_CDD):} In each batch window $B_t$, the system computes an unsupervised feature importance vector $I_t \in \mathbb{R}^{20}$, quantifying the standardized deviation of each feature from its historical baseline:
+  \begin{equation}
+    I_t(j) = \frac{|\mu_{t,j} - \mu_{0,j}|}{\sigma_{0,j}} + |\rho(X_j, \hat{y})|
+  \end{equation}
+  where $\mu_{t,j}$ is the batch mean, $\mu_{0,j}$ and $\sigma_{0,j}$ are baseline statistics, and $\rho$ represents the correlation between feature $X_j$ and predicted label $\hat{y}$. Explaining drift through feature-level shifts follows the motivation of explainable drift detection in security applications~\cite{yang2021}.
+  \item \textbf{Tier 2: KSWIN Statistical Testing with Persistence Confirmation:} The Kolmogorov-Smirnov Windowing detector~\cite{raab2020} compares a sliding window of recent profiles ($W$) against a reference reservoir ($R$) using the non-parametric KS distance test:
+  \begin{equation}
+    D_{R,W} = \sup_{x} |F_R(x) - F_W(x)|
+  \end{equation}
+  If $D_{R,W}$ exceeds the critical threshold at significance level $\alpha = 0.05$, a raw statistical alarm is flagged.
+  \item \textbf{The Persistence Filter Logic:} Instead of adapting immediately, the system increments a consecutive streak counter $k$. An adaptation trigger is asserted \textbf{only if} $k \ge P$ (where $P = 3$ consecutive windows). If the alarm drops before reaching $P$ (indicating a transient flash crowd or temporary jitter), the counter is reset to $k = 0$ and adaptation is suppressed. Furthermore, once an adaptation occurs, a refractory cooldown period of 5 batches prevents retraining oscillation.
+\end{itemize}
+
+\subsection{Multi-Dataset Evaluation Protocol}
+To address the single-dataset bias prevalent in existing literature, the system design incorporates a multi-dataset experimental roadmap. Phase 1 conducts rigorous baseline validation on the 2.43-million flow CIC-DDoS2019 benchmark~\cite{sharafaldin2019}. Phase 2 extends validation to LSNM2024 v2 (capturing modern 2024 attack distributions) and DDoS-Sandbox (controlled lab environment), providing empirical verification of cross-dataset generalization. Because errors in the construction and labelling of widely used benchmark collections such as CICIDS2017~\cite{sharafaldin2018} have been documented~\cite{engelen2021}, evaluating on independent datasets also guards against benchmark-specific artifacts.
+
+\section{Confirm-Before-Adapt Procedure}
+The complete decision logic executed for every incoming batch $B_t$ is summarized below, with the persistence threshold $P=3$ and a cooldown of five batches. The same logic is shown graphically in the operational flowchart of Figure~\ref{fig:flowchart}.
+\begin{enumerate}
+  \item \textbf{Classify:} project the batch onto the top-20 features, classify every flow, and raise alerts for flows predicted as DDoS.
+  \item \textbf{Profile:} compute the importance profile $I_t$ with UME\_CDD and the KSWIN distance $D_{R,W}$ between the reference window $R$ and the current window $W$.
+  \item \textbf{Test:} if $D_{R,W}$ does not exceed the KSWIN threshold, set the streak counter $k \leftarrow 0$ and wait for the next batch.
+  \item \textbf{Count:} otherwise, increment the streak counter, $k \leftarrow k+1$.
+  \item \textbf{Suppress:} if $k < P$, treat the alarm as transient, suppress it, and continue without retraining.
+  \item \textbf{Respect the cooldown:} if $k \ge P$ but a cooldown is still active, skip adaptation for this batch.
+  \item \textbf{Adapt:} if $k \ge P$ and no cooldown is active, adapt the model selectively, reset $k \leftarrow 0$, start the five-batch cooldown, and log the drift event.
+\end{enumerate}
+
+\section{Mapping of Innovations to Identified Gaps}
+Table~\ref{tab:gap_map} relates each limitation found in the literature survey to the design decision that addresses it.
+
+\begin{table}[H]
+  \centering
+  \caption{Mapping of Identified Gaps to Design Decisions}
+  \label{tab:gap_map}
+  \small
+  \begin{tabularx}{\textwidth}{Y P{3.1cm} Y c}
+    \toprule
+    \textbf{Identified Gap} & \textbf{Source} & \textbf{Design Response} & \textbf{Section} \\
+    \midrule
+    Generic scope, not optimized for DDoS throughput & Drago et al. & DDoS-specific domain specialization & 3.2.1 \\
+    \addlinespace
+    High-dimensional features and heavy black-box models & Ramzan et al.; Kayambu et al. & ExtraTrees top-20 feature reduction with a lightweight incremental classifier & 3.2.2 \\
+    \addlinespace
+    Adaptation on every alarm; heuristic confirmation & Drago et al.; Sharma and Tiwari & Confirm-Before-Adapt filter ($P \ge 3$) with a five-batch cooldown & 3.2.3 \\
+    \addlinespace
+    Single-dataset bias and weak cross-dataset generalization & Cantone et al. & Multi-dataset evaluation (CIC-DDoS2019, LSNM2024 v2, DDoS-Sandbox) & 3.2.4 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Key Design Parameters}
+The behavior of the proposed system is controlled by a small set of design parameters, which are summarized in Table~\ref{tab:params}. They are fixed in Phase 1 and will be validated experimentally in the next phase.
+
+\begin{table}[H]
+  \centering
+  \caption{Key Design Parameters of the Proposed System}
+  \label{tab:params}
+  \small
+  \begin{tabularx}{\textwidth}{P{4.2cm} P{4.6cm} Y}
+    \toprule
+    \textbf{Parameter} & \textbf{Value} & \textbf{Purpose} \\
+    \midrule
+    Persistence threshold $P$ & 3 consecutive windows & Confirms that drift is persistent before retraining \\
+    \addlinespace
+    Cooldown after adaptation & 5 batches & Prevents repeated adaptation right after a retraining cycle \\
+    \addlinespace
+    Feature subset size & 20 of 79 features & Reduces the dimensionality by about 75\% \\
+    \addlinespace
+    Drift detector & UME\_CDD with KSWIN & Detects shifts in feature-importance profiles \\
+    \addlinespace
+    Online classifier & Incremental linear model (River SGD) & Provides lightweight updates at streaming speed \\
+    \addlinespace
+    Primary benchmark & CIC-DDoS2019 (2.43 million flows) & Dataset used for Phase 1 validation \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Together, these four decisions keep the proposed IDS lightweight enough for streaming operation, resistant to false retraining, and testable beyond a single benchmark.
+
+% ==============================================================================
+% CHAPTER 4: SYSTEM REQUIREMENTS
+% ==============================================================================
+\chapter{SYSTEM REQUIREMENTS}
+
+\section{Expected System Requirements}
+The proposed DDoS online intrusion detection system is designed to operate efficiently on standard enterprise and research computing environments without requiring specialized hardware accelerators.
+\begin{itemize}
+  \item \textbf{Operating System Compatibility:} Fully compatible with Unix-like operating systems (Ubuntu 20.04/22.04 LTS, Debian, Red Hat Enterprise Linux) and 64-bit Windows 10/11 environments.
+  \item \textbf{Processing Architecture:} Multi-threaded CPU execution capable of processing continuous streaming network flows with sub-millisecond per-flow classification latency.
+  \item \textbf{Streaming Throughput:} Capable of maintaining processing throughput exceeding 10,000 flows per second during volumetric attack conditions.
+  \item \textbf{Modularity:} Loosely coupled architecture separating data ingestion, feature selection, incremental classification, drift tracking, and dashboard visualization.
+\end{itemize}
+
+\section{Hardware Requirements}
+Table~\ref{tab:hardware_req} outlines the minimum and recommended hardware specifications for executing the complete streaming and drift detection pipeline.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Hardware Specifications}
+  \label{tab:hardware_req}
+  \begin{tabularx}{\textwidth}{lYY}
+    \toprule
+    \textbf{Component} & \textbf{Minimum Requirement} & \textbf{Recommended Specification} \\
+    \midrule
+    \textbf{Processor (CPU)} & Quad-Core CPU (Intel Core i5 / AMD Ryzen 5, 2.0 GHz) & 8-Core CPU (Intel Core i7 / AMD Ryzen 7, 3.2 GHz+) \\
+    \textbf{System Memory (RAM)} & 8 GB DDR4 RAM & 16 GB DDR4/DDR5 RAM \\
+    \textbf{Storage Drive} & 20 GB free SSD storage & 50 GB NVMe SSD (High sequential I/O) \\
+    \textbf{Network Interface} & 1 Gbps Ethernet NIC & 1 Gbps / 10 Gbps Ethernet NIC \\
+    \textbf{GPU Acceleration} & None required (Runs purely on CPU) & Optional (CUDA-enabled GPU for batch baselines) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Software Requirements and Libraries}
+Table~\ref{tab:software_req} specifies the software toolchain and programming libraries required by the system.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Software Requirements and Toolchain}
+  \label{tab:software_req}
+  \begin{tabularx}{\textwidth}{lY}
+    \toprule
+    \textbf{Component} & \textbf{Technology / Library Specification} \\
+    \midrule
+    \textbf{Operating System} & Ubuntu 22.04 LTS / Linux / Windows 11 64-bit \\
+    \textbf{Programming Language} & Python 3.10+ (Core execution environment) \\
+    \textbf{Online ML Framework} & River 0.23+~\cite{montiel2021} (Streaming SGD, incremental pipelines, KSWIN drift) \\
+    \textbf{Machine Learning Libraries} & Scikit-learn 1.4+~\cite{pedregosa2011} (ExtraTrees feature selection, metrics) \\
+    \textbf{Data Processing \& Analytics} & Pandas 2.2+, NumPy 1.26+, SciPy 1.12+, PyArrow 15.0+ \\
+    \textbf{Visualization \& Dashboard} & Streamlit 1.32+, Plotly 7.1+ (Real-time SOC Monitoring Console) \\
+    \textbf{Primary Datasets} & CIC-DDoS2019, LSNM2024 v2, DDoS-Sandbox \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Functional Requirements}
+The system shall satisfy the following functional requirements:
+\begin{itemize}[leftmargin=2.2cm,labelwidth=1.6cm,labelsep=0.4cm,align=left,itemsep=2pt]
+  \item[\textbf{FR1}] Ingest streaming network flow records described by the CICFlowMeter feature set.
+  \item[\textbf{FR2}] Clean the incoming data by filtering missing attributes, coercing corrupt values to numeric format, and applying min-max normalization.
+  \item[\textbf{FR3}] Project every flow onto the pre-selected top-20 feature subset.
+  \item[\textbf{FR4}] Classify each flow as Normal or DDoS in real time with an incremental classifier and raise alerts.
+  \item[\textbf{FR5}] Monitor feature-importance profiles and detect concept drift with UME\_CDD and KSWIN.
+  \item[\textbf{FR6}] Confirm drift only when it persists for $P \ge 3$ consecutive windows, apply a five-batch cooldown, and adapt the model selectively.
+  \item[\textbf{FR7}] Store detection results, drift events, and model weights, and present alerts, metrics, and drift logs on the SOC dashboard.
+\end{itemize}
+
+\section{Non-Functional Requirements}
+\begin{itemize}[itemsep=2pt]
+  \item \textbf{Performance:} sub-millisecond per-flow classification latency and a sustained throughput above 10,000 flows per second.
+  \item \textbf{Explainability:} every confirmed drift event must report the flow features whose importance has shifted.
+\end{itemize}
+
+% ==============================================================================
+% CHAPTER 5: DESIGNING AND PLANNING
+% ==============================================================================
+\chapter{DESIGNING AND PLANNING}
+
+This chapter presents the complete design of the proposed system and the plan for carrying it forward. It describes the overall architecture and the operational flowchart, models the data flow at three levels of detail (the Level 0 context diagram, the Level 1 subsystem diagram, and the Level 2 decomposition of the concept drift engine), shows the time-ordered interaction of the components in a sequence diagram, defines the entity-relationship schema, lists the proposed evaluation metrics, and closes with the 16-week project schedule.
+
+\section{System Architecture}
+The overall architecture of the DDoS-Specific Online IDS is illustrated in Figure~\ref{fig:arch}. The system operates as a closed-loop streaming pipeline comprising four sequential processing stages:
+
+\begin{enumerate}
+  \item \textbf{Data Ingestion \& Preprocessing Stage:} Ingests streaming network flows, filters missing attributes, coerces corrupt string columns to numeric format, and performs min-max normalization.
+  \item \textbf{DDoS Feature Reduction Stage:} Filters the incoming flow vectors through a pre-computed top-20 feature selector, reducing dimensionality from 79 to 20 features.
+  \item \textbf{Online Classification Stage:} An incremental River SGD classifier evaluates the reduced vectors in real time, assigning predictions (\emph{Normal} vs \emph{DDoS}) and populating the detection results database.
+  \item \textbf{Two-Tier Drift Management \& Confirmation Stage:} UME\_CDD monitors the feature-importance profile and KSWIN tests for statistical distribution shifts. Confirmed persistent drift triggers selective model adaptation, updating the model weights in the repository and feeding back to the online classification engine.
+\end{enumerate}
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}
+\node[ext,minimum width=4.6cm] (src) at (0,0) {Network Traffic Source};
+\node[stage] (s1) at (0,-2.8) {\textbf{Stage 1}\\Data Ingestion\\\& Preprocessing};
+\node[stage] (s2) at (0,-5.6) {\textbf{Stage 2}\\DDoS Feature Reduction\\(top-20 of 79)};
+\node[stage] (s3) at (0,-8.4) {\textbf{Stage 3}\\Online Classification\\(River SGD)};
+\node[ext,minimum width=4.6cm] (soc) at (0,-11.2) {Security Analyst / SOC Console};
+\node[box,minimum width=3.6cm] (warm) at (7.8,-5.6) {Offline warm-up:\\ExtraTrees ranking};
+\node[store] (d2) at (7.8,-8.4) {D2\nodepart{two}Detection\\Results DB};
+\draw[flow] (src) -- node[fl,right]{raw flows} (s1);
+\draw[flow] (s1) -- node[fl,right]{cleaned vectors} (s2);
+\draw[flow] (s2) -- node[fl,right]{20-feature vectors} (s3);
+\draw[flow] (s3) -- node[fl,right]{predictions + alerts} (soc);
+\draw[flow] (warm.west) -- node[fl,above]{top-20 list} (s2.east);
+\draw[flow] (s3.east) -- node[fl,above]{records} (d2.west);
+\node[ext,minimum width=4.2cm] (ume) at (0,-15.0) {UME\_CDD\\importance profile $I_t$};
+\node[ext,minimum width=4.2cm] (ks) at (7.8,-15.0) {KSWIN test\\$D_{R,W}$ vs.\ threshold};
+\node[ext,minimum width=4.2cm] (pf) at (7.8,-17.6) {Persistence filter\\$k \ge P = 3$};
+\node[ext,minimum width=4.2cm] (ad) at (0,-17.6) {Selective adaptation\\+ 5-batch cooldown};
+\node[draw,dashed,rounded corners,fit=(ume)(ks)(pf)(ad),inner sep=0.45cm,label={[font=\footnotesize\bfseries]above:Stage 4: Two-Tier Drift Management \& Confirmation}] (box4) {};
+\node[store] (d3) at (7.8,-20.6) {D3\nodepart{two}Drift Log\\Database};
+\node[store] (d4) at (0,-20.6) {D4\nodepart{two}Model\\Repository};
+\draw[flow] (ume) -- node[fl,above]{profile} (ks);
+\draw[flow] (ks) -- node[fl,right]{raw alarm} (pf);
+\draw[flow] (pf) -- node[fl,above]{confirmed drift} (ad);
+\draw[flow] (ad) -- node[fl,right]{updated weights} (d4);
+\draw[flow] (pf) -- node[fl,right]{drift events} (d3);
+\draw[flow] ([yshift=-0.5cm]s3.west) -- (-3.9,-8.9) -- (-3.9,-15.0) -- (ume.west);
+\node[fl,anchor=west] at (-3.85,-13.3) {features +\\predictions};
+\draw[flow] (d4.west) -- (-5.4,-20.6) -- (-5.4,-8.0) -- ([yshift=0.4cm]s3.west);
+\node[fl,anchor=east] at (-5.5,-14.5) {model\\weights};
+\end{tikzpicture}}
+  \caption{Architectural Diagram of the DDoS-Specific Online IDS}
+  \label{fig:arch}
+\end{figure}
+
+\clearpage
+\section{Use Case Diagram}
+Figure~\ref{fig:usecase} presents the UML use case diagram of the proposed DDoS-Specific Online Intrusion Detection System. It captures the system boundary, the actors that interact with it, and the use cases they initiate, together with the <<include>> and <<extend>> relationships that structure the detection and drift-adaptation workflow. The actors lie outside the system boundary; all use cases lie within it, consistent with the DFDs and the sequence diagram in this chapter.
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.9\textheight}{%
+  \begin{tikzpicture}[font=\footnotesize]
+    % System boundary (wider for separation)
+    \node[draw,thick,rounded corners=8pt,inner sep=14pt,minimum width=13.2cm,minimum height=11.6cm,label={[font=\footnotesize\bfseries]above:System Boundary --- DDoS-Specific Online IDS}] (boundary) at (0,0) {};
+
+    % Actors (stick figures) outside the boundary
+    \def\actor#1#2#3{
+      \node[circle,fill,inner sep=2.2pt] (head#1) at (#2) {};
+      \draw[thick] (head#1) -- ++(0,-0.7) node[midway] (body#1) {};
+      \draw[thick] (body#1) -- ++(-0.45,-0.75);
+      \draw[thick] (body#1) -- ++(0.45,-0.75);
+      \draw[thick] (head#1) ++(-0.22,-0.32) -- ++(0.44,0);
+      \node[anchor=west,text width=3.0cm,align=center,font=\footnotesize] at (#3) {#1};
+    }
+    \actor{Security Analyst / SOC Analyst}{-7.0,-2.6}{-7.0,-5.0}
+    \actor{Network Traffic Source}{7.0,-9.2}{7.0,-11.6}
+
+    % Use cases (ellipses) inside the boundary
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc1) at (-1.6,3.0) {Ingest and preprocess traffic};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc2) at (-1.6,1.5) {Select top-20 features};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc3) at (-1.6,0.0) {Classify flows as\\Normal/DDoS};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc4) at (-1.6,-1.5) {Raise real-time alerts};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc5) at (-1.6,-3.0) {Detect concept drift};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc6) at (-1.6,-4.5) {Confirm persistent drift};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc7) at (-1.6,-6.0) {Adapt the model};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc8) at (3.0,3.0) {View alerts and metrics on\\the dashboard};
+    \node[ellipse,draw,thick,fill=blue!8,minimum width=3.8cm,minimum height=1.1cm,align=center,font=\footnotesize] (uc9) at (3.0,1.5) {View explainable drift logs};
+
+    % Actor -> use case associations
+    \draw[thick,-{Stealth[length=1.8mm]}] (-5.5,-2.6) -- (uc1.west |- -5.5,-2.6);
+    \draw[thick,-{Stealth[length=1.8mm]}] (5.7,-8.7) -- (uc1.east |- 5.7,-8.7);
+
+    % Include / extend relationships (separated x-offsets to avoid text overlap)
+    \draw[dashed,thick,-{Triangle[open,length=2.2mm]}] (uc3.east) |- (uc2.east) node[midway,above,font=\scriptsize]{\guillemotleft include\guillemotright};
+    \draw[dashed,thick,-{Triangle[open,length=2.2mm]}] (uc4.east) |- (uc3.east) node[midway,below,font=\scriptsize]{\guillemotleft extend\guillemotright};
+    \draw[dashed,thick,-{Triangle[open,length=2.2mm]}] (uc6.east) |- (uc5.east) node[midway,above,font=\scriptsize]{\guillemotleft extend\guillemotright};
+    \draw[dashed,thick,-{Triangle[open,length=2.2mm]}] (uc7.east) |- (uc6.east) node[midway,below,font=\scriptsize]{\guillemotleft extend\guillemotright};
+
+    % Dashboard / logs associations from SOC actor
+    \draw[thick,-{Stealth[length=1.8mm]}] (-3.7,-2.9) -- (uc8.west |- -3.7,-2.9);
+    \draw[thick,-{Stealth[length=1.8mm]}] (-3.7,-1.5) -- (uc9.west |- -3.7,-1.5);
+  \end{tikzpicture}}
+  \caption{Use Case Diagram of the DDoS-Specific Online IDS}
+  \label{fig:usecase}
+\end{figure}
+
+\clearpage
+\section{Operational Flowchart}
+Figure~\ref{fig:flowchart} provides a step-by-step view of the operational decisions and execution loops governing live pipeline execution.
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.74\textheight}{%
+\begin{tikzpicture}
+\node[term] (st) at (0,0) {Start};
+\node[box,minimum width=6.6cm] (init) at (0,-1.5) {Load warm-up batch; fit ExtraTrees (top-20);\\initialise River SGD};
+\node[box,minimum width=6.6cm] (ing) at (0,-3.0) {Ingest batch $B_t$; clean \& normalise};
+\node[box,minimum width=6.6cm] (prj) at (0,-4.4) {Project onto top-20 features};
+\node[box,minimum width=6.6cm] (cls) at (0,-5.8) {Classify flows; log \& raise alerts};
+\node[box,minimum width=6.6cm] (ume) at (0,-7.2) {UME\_CDD: compute importance $I_t$};
+\node[dec,minimum width=4.4cm,minimum height=1.5cm] (ks) at (0,-9.2) {KSWIN alarm?};
+\node[box,minimum width=6.6cm] (kin) at (0,-11.2) {$k \leftarrow k+1$};
+\node[dec,minimum width=4.4cm,minimum height=1.5cm] (pd) at (0,-13.1) {$k \ge P$\,?};
+\node[dec,minimum width=4.8cm,minimum height=1.5cm] (cd) at (0,-15.3) {Cooldown active?};
+\node[box,minimum width=6.6cm] (ad) at (0,-17.6) {Selective adaptation; reset $k \leftarrow 0$;\\start 5-batch cooldown; log drift event};
+\node[box,minimum width=3.4cm] (rst) at (6.6,-9.2) {$k \leftarrow 0$};
+\node[box,minimum width=3.4cm] (sup) at (6.6,-13.1) {Suppress alarm\\(transient)};
+\node[box,minimum width=3.4cm] (skp) at (6.6,-15.3) {Skip adaptation\\(cooldown active)};
+\coordinate (mg) at (0,-19.4);
+\node[dec,minimum width=4.4cm,minimum height=1.5cm] (more) at (0,-20.8) {Stream ended?};
+\node[term] (end) at (6.6,-20.8) {End};
+\foreach \a/\b in {st/init,init/ing,ing/prj,prj/cls,cls/ume,ume/ks}{\draw[flow] (\a)--(\b);}
+\draw[flow] (ks)--node[fl,right]{yes}(kin);
+\draw[flow] (kin)--(pd);
+\draw[flow] (pd)--node[fl,right]{yes}(cd);
+\draw[flow] (cd)--node[fl,right]{no}(ad);
+\draw[flow] (ks.east)--node[fl,above]{no}(rst.west);
+\draw[flow] (pd.east)--node[fl,above]{no}(sup.west);
+\draw[flow] (cd.east)--node[fl,above]{yes}(skp.west);
+\draw[thick] (ad.south)--(mg);
+\draw[thick] (rst.east) -- (9.6,-9.2) -- (9.6,-19.4) -- (mg);
+\draw[thick] (sup.east) -- (9.6,-13.1);
+\draw[thick] (skp.east) -- (9.6,-15.3);
+\draw[flow] (mg)--(more);
+\draw[flow] (more.east)--node[fl,above]{yes}(end.west);
+\draw[flow] (more.west) -- node[fl,pos=0.3,above]{no (next batch)} (-4.9,-20.8) -- (-4.9,-3.0) -- (ing.west);
+\end{tikzpicture}}
+  \caption{Operational Flowchart of the Proposed Online IDS Pipeline}
+  \label{fig:flowchart}
+\end{figure}
+
+\section{Data Flow Diagrams}
+
+\subsection{DFD Level 0: Context Level Diagram}
+Figure~\ref{fig:dfd0} shows the highest level of abstraction. The central Process 0 (\emph{DDoS-Specific Online IDS}) interfaces with two external entities: the \textbf{Network Traffic Source} (which streams raw flow records) and the \textbf{Security Analyst / SOC Console} (which receives real-time detection alerts, threat metrics, and explainable drift logs).
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}
+\node[ext,minimum width=3.2cm,minimum height=1.7cm] (src) at (0,0) {Network Traffic\\Source};
+\node[draw,thick,circle,fill=blue!8,minimum size=3.6cm,align=center,font=\footnotesize] (p0) at (6.6,0) {\textbf{0}\\DDoS-Specific\\Online IDS};
+\node[ext,minimum width=3.2cm,minimum height=1.7cm] (soc) at (13.2,0) {Security Analyst /\\SOC Console};
+\draw[flow] (src) -- node[fl,above,yshift=2pt]{raw network\\flow records} (p0);
+\draw[flow] (p0) -- node[fl,above,yshift=2pt]{detection alerts,\\threat metrics,\\explainable\\drift logs} (soc);
+\end{tikzpicture}}
+  \caption{DFD Level 0 --- Context Diagram}
+  \label{fig:dfd0}
+\end{figure}
+
+\subsection{DFD Level 1: Subsystem Data Flow Diagram}
+Figure~\ref{fig:dfd1} decomposes the system into six primary sub-processes and four data repositories:
+\begin{itemize}
+  \item \textbf{Process 1.0 (Traffic Collection \& Preprocessing):} Ingests raw traffic and prepares cleaned flow vectors.
+  \item \textbf{Process 2.0 (DDoS Feature Selection):} Extracts top-20 features and maintains Data Store D1 (\emph{Feature Set Repository}).
+  \item \textbf{Process 3.0 (Online Classification Model):} Performs real-time classification, writes records to Data Store D2 (\emph{Detection Results DB}), and forwards real-time alerts to Process 6.0.
+  \item \textbf{Process 4.0 (Concept Drift Detection):} Tracks feature importance profiles (UME\_CDD + KSWIN) and logs events to Data Store D3 (\emph{Drift Log Database}).
+  \item \textbf{Process 5.0 (Model Adaptation after Confirmation):} Retrains weights upon confirmed drift and updates Data Store D4 (\emph{Model Repository}).
+  \item \textbf{Process 6.0 (Alerting \& Reporting):} Reads D2 and D3 and delivers real-time alerts, threat metrics, and explainable drift logs to the Security Analyst / SOC Console.
+\end{itemize}
+As required for a valid data flow diagram, data stores exchange data only with processes, every store has at least one inbound and one outbound flow, and the inputs and outputs of Figure~\ref{fig:dfd0} are preserved (raw flow records enter at Process 1.0; alerts, threat metrics, and drift logs leave through Process 6.0).
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}
+\node[ext,minimum width=3cm] (src) at (0,0) {Network Traffic\\Source};
+\node[proc] (p1) at (5.2,0) {\textbf{1.0}\\Traffic Collection\\\& Preprocessing};
+\node[proc] (p2) at (10.4,0) {\textbf{2.0}\\DDoS Feature\\Selection};
+\node[store] (d1) at (10.4,3.0) {D1\nodepart{two}Feature Set\\Repository};
+\node[proc] (p3) at (10.4,-4.4) {\textbf{3.0}\\Online Classification\\Model};
+\node[store] (d2) at (15.6,-4.4) {D2\nodepart{two}Detection\\Results DB};
+\node[proc] (p4) at (10.4,-8.8) {\textbf{4.0}\\Concept Drift\\Detection};
+\node[proc] (p5) at (5.2,-8.8) {\textbf{5.0}\\Model Adaptation\\after Confirmation};
+\node[store] (d4) at (0,-8.8) {D4\nodepart{two}Model\\Repository};
+\node[proc] (p6) at (15.6,-8.8) {\textbf{6.0}\\Alerting \&\\Reporting};
+\node[store] (d3) at (10.4,-12.4) {D3\nodepart{two}Drift Log\\Database};
+\node[ext,minimum width=3cm] (soc) at (15.6,-14.4) {Security Analyst\\/ SOC Console};
+\draw[flow] (src) -- node[fl,above]{raw flow\\records} (p1);
+\draw[flow] (p1) -- node[fl,above]{cleaned flow\\vectors} (p2);
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (p2) -- node[fl,right]{selected features} (d1);
+\draw[flow] (p2) -- node[fl,right]{top-20 feature\\vectors} (p3);
+\draw[flow] (p3) -- node[fl,above]{detection\\records} (d2);
+\draw[flow] ([xshift=0.8cm]p3.south) -- node[fl,right]{features +\\predictions} ([xshift=0.8cm]p4.north);
+\draw[flow] (p4) -- node[fl,above]{confirmed drift\\trigger} (p5);
+\draw[flow] (p5) -- node[fl,above]{updated\\weights} (d4);
+\coordinate (wp) at ([xshift=-0.8cm]p3.south);
+\draw[flow] (d4.north) -- ++(0,1.7) -| (wp);
+\node[fl] at (4.8,-6.15) {model weights};
+\draw[flow] (p4) -- node[fl,right]{drift events} (d3);
+\draw[flow] ([yshift=-0.55cm]p3.east) -- (13.2,-4.95) -- (13.2,-8.8) -- (p6.west);
+\node[fl,anchor=west] at (13.3,-6.9) {real-time\\alerts};
+\draw[flow] (d2) -- node[fl,right]{stored detection\\results} (p6);
+\draw[flow] (d3.east) -| node[fl,above,pos=0.2]{drift logs} ([xshift=-0.8cm]p6.south);
+\draw[flow] ([xshift=0.8cm]p6.south) -- node[fl,right]{alerts,\\threat metrics,\\drift logs} ([xshift=0.8cm]soc.north);
+\end{tikzpicture}}
+  \caption{DFD Level 1 --- Subsystem Data Flow Diagram}
+  \label{fig:dfd1}
+\end{figure}
+
+\subsection{DFD Level 2: Concept Drift Subsystem Decomposition}
+Figure~\ref{fig:dfd2} presents the architectural decomposition of Process 4.0. Sub-processes 4.1 through 4.5 illustrate the interaction between UME\_CDD profiling, window buffering, KSWIN distance testing, persistence confirmation, and selective adaptation dispatching. The diagram is balanced with Figure~\ref{fig:dfd1}: the only flows crossing the boundary of Process 4.0 are \emph{features + predictions} (in, from Process 3.0), \emph{drift events} (out, to D3), and \emph{confirmed drift trigger} (out, to Process 5.0). Data stores B (\emph{Baseline Statistics}) and R (\emph{Reference Reservoir}) are internal to Process 4.0, so they appear only at this level; both are written and read by sub-processes (B is initialised by 4.1 and re-fitted by 4.5 after each confirmed adaptation).
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}
+\node[ext,dashed,minimum width=3cm] (e3) at (0,0) {Process 3.0\\Online\\Classification};
+\node[proc] (p41) at (5.2,0) {\textbf{4.1}\\UME\_CDD Feature-\\Importance Profiling};
+\node[proc] (p42) at (10.4,0) {\textbf{4.2}\\Window\\Buffering};
+\node[store] (b) at (5.2,-4.4) {B\nodepart{two}Baseline Statistics\\($\mu_0,\sigma_0$)};
+\node[proc] (p43) at (10.4,-4.4) {\textbf{4.3}\\KSWIN\\Distance Testing};
+\node[store] (r) at (15.6,-4.4) {R\nodepart{two}Reference\\Reservoir};
+\node[proc] (p44) at (10.4,-8.8) {\textbf{4.4}\\Persistence\\Confirmation};
+\node[proc] (p45) at (5.2,-8.8) {\textbf{4.5}\\Selective Adaptation\\Dispatch};
+\node[ext,dashed,minimum width=3cm] (e5) at (0,-8.8) {Process 5.0\\Model\\Adaptation};
+\node[store] (d3) at (7.8,-12.6) {D3\nodepart{two}Drift Log\\Database};
+\draw[flow] (e3) -- node[fl,above]{features +\\predictions} (p41);
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (p41) -- node[fl,right]{baseline\\$\mu_0,\sigma_0$} (b);
+\draw[flow] (p45) -- node[fl,right]{re-fitted\\baseline} (b);
+\draw[flow] (p41) -- node[fl,above]{importance\\vector $I_t$} (p42);
+\draw[flow] (p42) -- node[fl,right]{window $W$} (p43);
+\draw[flow,{Stealth[length=2.4mm]}-{Stealth[length=2.4mm]}] (p43) -- node[fl,above]{reference $R$} (r);
+\draw[flow] (p43) -- node[fl,right]{raw alarm\\($D_{R,W}$)} (p44);
+\draw[flow] (p44) -- node[fl,above]{confirmed drift\\($k\ge P$)} (p45);
+\draw[flow] (p45) -- node[fl,above]{confirmed drift\\trigger} (e5);
+\draw[flow] (p44.south) |- (d3.east);
+\node[fl,anchor=west] at (10.5,-10.8) {drift events\\(suppressed / confirmed)};
+\draw[flow] (p45.south) |- (d3.west);
+\node[fl,anchor=east] at (5.1,-10.8) {drift events\\(adaptation record)};
+\end{tikzpicture}}
+  \caption{DFD Level 2 --- Decomposition of Process 4.0 (Concept Drift Engine)}
+  \label{fig:dfd2}
+\end{figure}
+
+The sub-processes of Process 4.0 perform the following functions:
+\begin{itemize}
+  \item \textbf{4.1 UME\_CDD Feature-Importance Profiling:} receives the features and predictions from Process 3.0, computes the importance vector $I_t$ of the current batch, and compares it against the baseline statistics held in store B.
+  \item \textbf{4.2 Window Buffering:} collects the importance profiles into the sliding window $W$.
+  \item \textbf{4.3 KSWIN Distance Testing:} compares the window $W$ with the reference reservoir $R$ and raises a raw alarm when the distance $D_{R,W}$ exceeds the threshold.
+  \item \textbf{4.4 Persistence Confirmation:} counts consecutive alarms ($k$), suppresses transient ones, and confirms drift once $k \ge P$, recording every event in the Drift Log (D3).
+  \item \textbf{4.5 Selective Adaptation Dispatch:} sends the confirmed drift trigger to Process 5.0, starts the cooldown, re-fits the baseline in store B, and records the adaptation in D3.
+\end{itemize}
+
+\clearpage
+\section{Sequence Diagram}
+Figure~\ref{fig:seq} shows the time-ordered message exchange between the system components for one batch window. The \emph{loop} frame indicates that the exchange repeats for every incoming batch. The \emph{opt} frame shows that the persistence logic is entered only when KSWIN raises an alarm (otherwise the streak counter is reset to $k=0$, as in Figure~\ref{fig:flowchart}), and the nested \emph{alt} frame shows both outcomes of the persistence filter: suppression of a transient alarm ($k<P$) and confirmed adaptation ($k\ge P$). Solid arrows are messages, the dashed arrow with an open head is a return (response) message, arrows that loop back are self-messages, and the narrow rectangles on the lifelines are activation bars.
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.66\textheight}{%
+\begin{tikzpicture}[font=\scriptsize,>=Stealth]
+\def\dx{2.45}\def\bw{0.11}
+% loop frame
+\draw[gray!70,thick] (-1.0,-1.15) rectangle ({6*\dx+1.0},-17.9);
+% participants and lifelines
+\foreach \i/\n in {0/{Network\\Source},1/{Preprocessing},2/{Feature\\Selector},3/{Online\\Classifier},4/{Drift Engine\\(UME\_CDD\\+KSWIN)},5/{Persistence\\Filter},6/{Security\\Analyst}} {
+  \node[draw,fill=gray!15,minimum width=2.1cm,minimum height=1.6cm,align=center] (p\i) at (\i*\dx,0) {\n};
+  \draw[dashed,gray] (\i*\dx,-0.8) -- (\i*\dx,-18.3);
+}
+\node[anchor=north west,fill=gray!15,draw=gray!70,inner sep=2pt] at (-1.0,-1.15) {\textbf{loop}};
+\node[anchor=north west,fill=white,inner sep=2pt] at (-0.35,-1.2) {[for each batch $B_t$]};
+% opt frame (only when KSWIN raises an alarm)
+\draw[green!45!black] ({3*\dx-0.95},-8.3) rectangle ({6*\dx+0.8},-17.65);
+\node[anchor=north west,fill=green!10,inner sep=2pt,draw=green!45!black] at ({3*\dx-0.95},-8.3) {\textbf{opt}};
+\node[anchor=west,fill=white,inner sep=2pt] at ({3*\dx-0.4},-8.55) {[KSWIN alarm]};
+% alt frame
+\draw[blue!60] ({3*\dx-0.7},-12.0) rectangle ({6*\dx+0.55},-17.4);
+\node[anchor=north west,fill=blue!10,inner sep=2pt,draw=blue!60] at ({3*\dx-0.7},-12.0) {\textbf{alt}};
+\node[anchor=west,fill=white,inner sep=2pt] at ({3*\dx-0.2},-12.25) {[alarm not persistent, $k<P$]};
+\draw[blue!60,dashed] ({3*\dx-0.7},-14.2) -- ({6*\dx+0.55},-14.2);
+\node[anchor=west,fill=white,inner sep=2pt] at ({3*\dx-0.6},-14.45) {[alarm persistent, $k\ge P$]};
+% activation bars
+\foreach \i/\a/\b in {0/-2.1/-2.5, 1/-2.2/-3.4, 2/-3.2/-4.4, 3/-4.2/-6.4, 3/-15.1/-15.3, 4/-6.2/-9.9, 4/-13.4/-13.6, 5/-9.5/-17.1, 6/-5.2/-5.4, 6/-16.9/-17.1}{
+  \draw[fill=white,thick] ({\i*\dx-\bw},\a) rectangle ({\i*\dx+\bw},\b);
+}
+% messages (arrows stop at the activation bars)
+\newcommand{\msg}[5][solid]{\pgfmathsetmacro{\sg}{ifthenelse(#3>#2,1,-1)}\draw[->,#1,thick] ({#2*\dx+\sg*\bw},#4) -- ({#3*\dx-\sg*\bw},#4) node[midway,above,yshift=1pt,fill=white,inner sep=1pt,align=center]{#5};}
+\msg{0}{1}{-2.3}{1: raw flow\\batch $B_t$}
+\msg{1}{2}{-3.3}{2: cleaned\\vectors}
+\msg{2}{3}{-4.3}{3: top-20\\features}
+\msg{3}{6}{-5.3}{4: prediction (Normal / DDoS) + alert}
+\msg{3}{4}{-6.3}{5: features +\\predictions}
+\draw[->,thick] ({4*\dx+\bw},-7.2) -- ++(0.5,0) -- ++(0,-0.6) -- ++(-0.5,0);
+\node[anchor=west,align=left,fill=white,inner sep=1pt] at ({4*\dx+0.75},-7.5) {6: compute $I_t$,\\KS test $D_{R,W}$};
+\msg{4}{5}{-9.7}{7: raw drift\\alarm}
+\draw[->,thick] ({5*\dx+\bw},-10.6) -- ++(0.5,0) -- ++(0,-0.6) -- ++(-0.5,0);
+\node[anchor=east,align=right,fill=white,inner sep=1pt] at ({5*\dx-\bw-0.1},-10.9) {8: $k \leftarrow k+1$;\\check $k \ge P$};
+\msg[dashed,-{Stealth[open]}]{5}{4}{-13.5}{9a: alarm suppressed;\\reset $k=0$}
+\msg{5}{3}{-15.2}{9b: trigger adaptation (update weights)}
+\draw[->,thick] ({5*\dx+\bw},-15.6) -- ++(0.5,0) -- ++(0,-0.45) -- ++(-0.5,0);
+\node[anchor=east,align=right,fill=white,inner sep=1pt] at ({5*\dx-\bw-0.1},-15.85) {10: start 5-batch\\cooldown};
+\msg{5}{6}{-17.0}{11: drift event\\log + alert}
+\end{tikzpicture}}
+  \caption{Sequence Diagram of the Online IDS Pipeline with Persistence Confirmation}
+  \label{fig:seq}
+\end{figure}
+
+
+\section{Entity Relationship Diagram (ERD)}
+Figure~\ref{fig:erd} defines the relational schema modeling streaming network traffic, feature extractions, detection outputs, and drift events. The schema comprises five core entities: \texttt{DATASET}, \texttt{NETWORK\_FLOW}, \texttt{FLOW\_FEATURE}, \texttt{DETECTION\_RESULT}, and \texttt{DRIFT\_EVENT}. Cardinality is shown by the \textbf{1} and \textbf{N} labels, and an arrowhead points to the entity on the ``one'' side of each relationship, while a plain line marks the ``many'' side.
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}
+\node[entity] (ds) at (0,0) {\textbf{\hfil DATASET\hfil}\nodepart{second}\underline{dataset\_id} (PK)\\name\\source\\total\_flows};
+\node[entity] (nf) at (10,0) {\textbf{\hfil NETWORK\_FLOW\hfil}\nodepart{second}\underline{flow\_id} (PK)\\dataset\_id (FK)\\timestamp\\src\_ip, dst\_ip\\protocol\\label};
+\node[entity] (ff) at (10,-6.8) {\textbf{\hfil FLOW\_FEATURE\hfil}\nodepart{second}\underline{feature\_id} (PK)\\flow\_id (FK)\\flow\_duration\\total\_fwd\_packets\\flow\_bytes\_s\\\ldots\ (top-20 features)};
+\node[entity] (dr) at (10,-13.4) {\textbf{\hfil DETECTION\_RESULT\hfil}\nodepart{second}\underline{result\_id} (PK)\\flow\_id (FK)\\event\_id (FK)\\predicted\_label\\probability\\latency\_ms};
+\node[entity] (de) at (0,-13.4) {\textbf{\hfil DRIFT\_EVENT\hfil}\nodepart{second}\underline{event\_id} (PK)\\dataset\_id (FK)\\batch\_id\\ks\_statistic\\streak\_k\\status\\adapted\\timestamp};
+\node[rel] (r1) at (5,0) {contains};
+\node[rel] (r2) at (10,-3.5) {projected to};
+\node[rel] (r3) at (15.3,-7.0) {classified as};
+\node[rel] (r4) at (0,-6.6) {observed in};
+\node[rel] (r5) at (5,-13.4) {covers};
+\draw[thick,-{Stealth[length=2.8mm]}] (r1.west) -- (ds.east); \draw[thick] (r1.east) -- (nf.west);
+\node[card] at (2.9,0.3) {1}; \node[card] at (7.1,0.3) {N};
+\draw[thick,-{Stealth[length=2.8mm]}] (r2.north) -- (nf.south); \draw[thick,-{Stealth[length=2.8mm]}] (r2.south) -- (ff.north);
+\node[card] at (10.35,-2.2) {1}; \node[card] at (10.35,-4.8) {1};
+\draw[thick,-{Stealth[length=2.8mm]}] (r3.north) |- (nf.east); \draw[thick,-{Stealth[length=2.8mm]}] (r3.south) |- (dr.east);
+\node[card] at (12.9,0.3) {1}; \node[card] at (12.9,-13.1) {1};
+\draw[thick,-{Stealth[length=2.8mm]}] (r4.north) -- (ds.south); \draw[thick] (r4.south) -- (de.north);
+\node[card] at (0.35,-2.5) {1}; \node[card] at (0.35,-10.2) {N};
+\draw[thick,-{Stealth[length=2.8mm]}] (r5.west) -- (de.east); \draw[thick] (r5.east) -- (dr.west);
+\node[card] at (2.9,-13.1) {1}; \node[card] at (7.1,-13.1) {N};
+\end{tikzpicture}}
+  \caption{Entity-Relationship Diagram of the Online IDS Schema}
+  \label{fig:erd}
+\end{figure}
+
+\section{Proposed Evaluation Metrics}
+Table~\ref{tab:eval_metrics} categorizes the dual evaluation framework adopted by the system design, distinguishing classification quality metrics from computational efficiency indicators.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Proposed Evaluation Metrics Framework}
+  \label{tab:eval_metrics}
+  \small
+  \begin{tabularx}{\textwidth}{P{4.5cm}Y}
+    \toprule
+    \textbf{Metric Category} & \textbf{Evaluation Indicator \& Description} \\
+    \midrule
+    \textbf{Detection Performance} & \textbf{Accuracy:} Overall ratio of correct flow classifications.\newline
+    \textbf{Precision \& Recall:} Precision evaluates alert fidelity; Recall measures attack coverage.\newline
+    \textbf{F1-Score:} Harmonic mean of precision and recall under class imbalance.\newline
+    \textbf{False Positive Rate (FPR):} Proportion of benign traffic incorrectly blocked.\newline
+    \textbf{Detection Latency:} Time required from flow ingress to classification output. \\
+    \addlinespace
+    \textbf{Efficiency \& Adaptation} & \textbf{Active Feature Count:} Number of features used in online inference (20 vs 79).\newline
+    \textbf{Processing Throughput:} Total network flows classified per second.\newline
+    \textbf{Adaptation Frequency:} Number of model retraining cycles triggered.\newline
+    \textbf{Adaptation Reduction Rate:} Percentage of false retraining cycles suppressed.\newline
+    \textbf{CPU \& Memory Footprint:} System resource utilization during stream execution.\newline
+    \textbf{Cross-Dataset Performance:} Generalization retention across independent datasets. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Project Schedule and Gantt Chart}
+The project execution plan spans a 16-week timeline across July 2026 to November 2026. Figure~\ref{fig:gantt} illustrates the project Gantt chart, explicitly marking the current milestone: \textbf{Task 3: System Design \& Architecture (Current Phase)}.
+
+\begin{figure}[H]
+  \centering
+  \adjustbox{max width=\linewidth,max height=0.84\textheight}{%
+\begin{tikzpicture}[font=\footnotesize]
+\def\W{0.68}\def\H{0.95}
+\foreach \m/\s/\e in {Jul/1/2, Aug/3/6, Sep/7/10, Oct/11/15, Nov/16/16}{
+  \draw[fill=blue!15] ({(\s-1)*\W},0) rectangle ({\e*\W},0.7);
+  \node at ({(\s-1+\e)*\W/2},0.35) {\textbf{\m}};
+}
+\node[anchor=east] at (-0.15,0.35) {\textbf{2026}};
+\foreach \w in {1,...,16}{
+  \draw[fill=gray!12] ({(\w-1)*\W},0) rectangle ({\w*\W},-0.65);
+  \node[font=\scriptsize] at ({(\w-0.5)*\W},-0.33) {W\w};
+}
+\node[anchor=east] at (-0.15,-0.33) {\textbf{Task}};
+\foreach \i/\name/\s/\e/\c in {
+  1/{Literature Survey \& Gap Analysis}/1/4/green!45!black!55,
+  2/{Problem Definition \&\\Requirement Analysis}/3/7/green!45!black!55,
+  3/{System Design \& Architecture\\(Current Phase)}/8/14/orange!70,
+  4/{Implementation: Online Model,\\Feature Selector \& Drift Engine}/14/16/blue!40,
+  5/{Benchmark Testing \& Evaluation}/15/16/blue!40,
+  6/{Documentation \& Report Writing}/9/16/blue!40}{
+  \pgfmathsetmacro{\yt}{-0.65-(\i-1)*\H}
+  \pgfmathsetmacro{\yb}{\yt-\H}
+  \draw[gray!40] (-6.3,\yb) -- ({16*\W},\yb);
+  \node[anchor=east,align=left,text width=6.0cm,inner sep=2pt] at (-0.1,{\yt-\H/2}) {\textbf{\i.} \name};
+  \draw[thick,fill=\c,rounded corners=2pt] ({(\s-1)*\W+0.04},{\yt-0.2}) rectangle ({\e*\W-0.04},{\yb+0.2});
+}
+\foreach \w in {0,...,16}{ \draw[gray!45] ({\w*\W},-0.65) -- ({\w*\W},{-0.65-6*\H}); }
+\draw[gray!40] (-6.3,-0.65) -- (16*\W,-0.65);
+\draw[red!70!black,thick,dashed] ({12.5*\W},-0.65) -- ({12.5*\W},{-0.65-6*\H-0.25});
+\node[red!70!black,font=\scriptsize,anchor=north] at ({12.5*\W},{-0.65-6*\H-0.25}) {Today (17 Oct 2026)};
+\def\ly{-7.95}
+\draw[fill=green!45!black!55] (-6.2,\ly) rectangle (-5.7,{\ly-0.3}); \node[anchor=west,font=\scriptsize] at (-5.6,{\ly-0.15}) {Completed};
+\draw[fill=orange!70] (-3.9,\ly) rectangle (-3.4,{\ly-0.3}); \node[anchor=west,font=\scriptsize] at (-3.3,{\ly-0.15}) {Current phase};
+\draw[fill=blue!40] (-1.0,\ly) rectangle (-0.5,{\ly-0.3}); \node[anchor=west,font=\scriptsize] at (-0.4,{\ly-0.15}) {Planned};
+\end{tikzpicture}}
+  \caption{Project Timeline and Gantt Chart (16 Weeks)}
+  \label{fig:gantt}
+\end{figure}
+
+% ==============================================================================
+% CHAPTER 6: CONCLUSION
+% ==============================================================================
+\chapter{CONCLUSION}
+
+\section{Conclusion}
+This Project Phase 1 report has formulated a comprehensive architectural, theoretical, and operational blueprint for an \textbf{Efficient DDoS-Specific Online Intrusion Detection System with Explainable Concept Drift Adaptation}. By constraining the detection scope purely to DDoS vectors, reducing feature dimensionality from 79 to 20 features, and introducing the mathematical ``Confirm-Before-Adapt'' persistence filter ($P \ge 3$), the proposed design resolves the three most crippling limitations of prior adaptive IDS works: generic scope latency, high-dimensional memory overhead, and unconditional over-adaptation.
+
+\vspace{0.3cm}
+\noindent All preliminary engineering requirements have been brought to completion during Phase 1:
+\begin{itemize}
+  \item Comprehensive literature survey identifying research gaps across five foundational works.
+  \item Complete architectural specifications and operational decision flowcharts.
+  \item Formal Data Flow Diagrams spanning Context Level 0, Subsystem Level 1, and Detailed Sub-process Level 2.
+  \item Entity-Relationship relational schemas modeling streaming network records and drift metadata.
+  \item Explicit hardware, software, and library requirements established for commodity computing hardware.
+\end{itemize}
+
+\vspace{0.3cm}
+\noindent The design rests on four complementary decisions, each responding to a gap found in the literature survey: a DDoS-specific scope that removes the multi-class branches of generic detectors; an ExtraTrees top-20 feature subset that cuts the 79 flow features by about 75\%; a Confirm-Before-Adapt filter that requires drift to persist for $P \ge 3$ windows, with a five-batch cooldown, so that flash crowds do not trigger retraining; and a multi-dataset evaluation plan that guards against single-dataset bias.
+
+\vspace{0.3cm}
+\noindent The design also remains explainable. Because UME\_CDD monitors feature-importance profiles, every confirmed drift event can be traced to the flow features whose importance has shifted, so the analyst learns not only that the model adapted but why. With an incremental linear classifier and selective adaptation, the system suits commodity CPU hardware.
+
+\vspace{0.3cm}
+\noindent In summary, Phase 1 has produced a complete and consistent design specification that forms a well-motivated foundation for building and evaluating the proposed system.
+
+% ==============================================================================
+% REFERENCES
+% ==============================================================================
+\newpage
+{\footnotesize\setstretch{1.45}
+\renewcommand{\bibname}{REFERENCES}
+\makeatletter\renewcommand{\@mkboth}[2]{\markboth{#1}{}}\makeatother % left header only
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{REFERENCES}
+
+\bibitem{mirkovic2004}
+\nm{J.~Mirkovic} and \nm{P.~Reiher}, ``A Taxonomy of DDoS Attack and DDoS Defense Mechanisms,'' \emph{ACM SIGCOMM Computer Communication Review}, vol.~34, no.~2, pp.~39--53, 2004.
+
+\bibitem{zargar2013}
+\nm{S.~T.~Zargar}, \nm{J.~Joshi}, and \nm{D.~Tipper}, ``A Survey of Defense Mechanisms Against Distributed Denial of Service (DDoS) Flooding Attacks,'' \emph{IEEE Communications Surveys \& Tutorials}, vol.~15, no.~4, pp.~2046--2069, 2013. DOI: 10.1109/SURV.2013.031413.00127.
+
+\bibitem{cloudflare2026}
+\nm{Cloudflare}, ``DDoS Threat Report: Global DDoS Attack Dynamics and Amplification Trends,'' Cloudflare Security Intelligence, H1 2026.
+
+\bibitem{gama2014}
+\nm{J.~Gama}, \nm{I.~\v{Z}liobait\.{e}}, \nm{A.~Bifet}, \nm{M.~Pechenizkiy}, and \nm{A.~Bouchachia}, ``A Survey on Concept Drift Adaptation,'' \emph{ACM Computing Surveys}, vol.~46, no.~4, Art.~44, 2014.
+
+\bibitem{lu2019}
+\nm{J.~Lu}, \nm{A.~Liu}, \nm{F.~Dong}, \nm{F.~Gu}, \nm{J.~Gama}, and \nm{G.~Zhang}, ``Learning under Concept Drift: A Review,'' \emph{IEEE Transactions on Knowledge and Data Engineering}, vol.~31, no.~12, pp.~2346--2363, 2019.
+
+\bibitem{ramzan2023}
+\nm{M.~Ramzan}, \nm{M.~Shoaib}, \nm{A.~Altaf}, \nm{S.~Arshad}, \nm{F.~Iqbal}, \nm{A.~Kuc~Castilla}, and \nm{I.~Ashraf}, ``DDoS Attack Detection in Network Traffic Using Deep Learning Algorithm,'' \emph{MDPI Sensors}, vol.~23, no.~20, p.~8642, 2023. DOI: 10.3390/s23208642.
+
+\bibitem{cantone2024}
+\nm{M.~Cantone}, \nm{C.~Marrocco}, and \nm{A.~Bria}, ``Machine Learning in Network Intrusion Detection: A Cross-Dataset Generalization Study,'' \emph{IEEE Access}, vol.~12, pp.~144489--144508, 2024. DOI: 10.1109/ACCESS.2024.3472907.
+
+\bibitem{bifet2007}
+\nm{A.~Bifet} and \nm{R.~Gavald\`{a}}, ``Learning from Time-Changing Data with Adaptive Windowing,'' in \emph{Proc. SIAM International Conference on Data Mining (SDM)}, 2007, pp.~443--448.
+
+\bibitem{raab2020}
+\nm{C.~Raab}, \nm{M.~Heusinger}, and \nm{F.-M.~Schleif}, ``Reactive Soft Prototype Computing for Concept Drift Streams,'' \emph{Neurocomputing}, vol.~416, pp.~340--351, 2020.
+
+\bibitem{drago2026}
+\nm{S.~Drago}, \nm{M.~Lorusso}, \nm{P.~Ferraro}, \nm{A.~De~Paola}, and \nm{G.~Lo~Re}, ``Online Framework for Intrusion Detection Systems with Explainable Concept Drift Detection and Adaptation Phases,'' in \emph{Proc. ITASEC \& SERICS}, CEUR Workshop Proceedings, vol.~4198, paper~54, 2026.
+
+\bibitem{geurts2006}
+\nm{P.~Geurts}, \nm{D.~Ernst}, and \nm{L.~Wehenkel}, ``Extremely Randomized Trees,'' \emph{Machine Learning}, vol.~63, no.~1, pp.~3--42, 2006.
+
+\bibitem{sharafaldin2019}
+\nm{I.~Sharafaldin}, \nm{A.~H.~Lashkari}, \nm{S.~Hakak}, and \nm{A.~A.~Ghorbani}, ``Developing Realistic Distributed Denial of Service (DDoS) Attack Dataset and Taxonomy,'' in \emph{Proc. IEEE 53rd International Carnahan Conference on Security Technology (ICCST)}, 2019.
+
+\bibitem{kayambu2026}
+\nm{N.~Kayambu}, \nm{S.~Shanmugam}, and \nm{M.~G.~G.~Mohan}, ``Performance Comparison of Feature Selection Methods on DDoS Attack Dataset,'' in \emph{Proc. IEEE International Conference on Computational Intelligence and Communication Networks (CICN)}, 2026.
+
+\bibitem{sharma2026}
+\nm{A.~K.~Sharma} and \nm{M.~Tiwari}, ``FeDrift: Feature-Level Drift Evolution Analysis for Adaptive DDoS Detection in Dynamic Networks,'' \emph{International Journal of Engineering Research \& Technology (IJERT)}, vol.~15, no.~6, 2026. DOI: 10.5281/zenodo.20795332.
+
+\bibitem{yang2021}
+\nm{L.~Yang}, \nm{W.~Guo}, \nm{Q.~Hao}, \nm{A.~Ciptadi}, \nm{A.~Ahmadzadeh}, \nm{X.~Xing}, and \nm{G.~Wang}, ``CADE: Detecting and Explaining Concept Drift Samples for Security Applications,'' in \emph{Proc. 30th USENIX Security Symposium (USENIX Security 21)}, 2021, pp.~2327--2344.
+
+\bibitem{sharafaldin2018}
+\nm{I.~Sharafaldin}, \nm{A.~H.~Lashkari}, and \nm{A.~A.~Ghorbani}, ``Toward Generating a New Intrusion Detection Dataset and Intrusion Traffic Characterization,'' in \emph{Proc. 4th International Conference on Information Systems Security and Privacy (ICISSP)}, 2018, pp.~108--116.
+
+\bibitem{engelen2021}
+\nm{G.~Engelen}, \nm{V.~Rimmer}, and \nm{W.~Joosen}, ``Troubleshooting an Intrusion Detection Dataset: The CICIDS2017 Case Study,'' in \emph{Proc. IEEE Security and Privacy Workshops (SPW)}, 2021, pp.~7--12. DOI: 10.1109/SPW53761.2021.00009.
+
+\bibitem{montiel2021}
+\nm{J.~Montiel}, \nm{M.~Halford}, \nm{S.~Mastelini}, \nm{G.~Bolinhas}, \nm{R.~Gomes}, et al., ``River: Machine Learning for Dynamic Data in Python,'' \emph{Journal of Machine Learning Research}, vol.~22, no.~110, pp.~1--8, 2021.
+
+\bibitem{pedregosa2011}
+\nm{F.~Pedregosa}, \nm{G.~Varoquaux}, \nm{A.~Gramfort}, \nm{V.~Michel}, \nm{B.~Thirion}, et al., ``Scikit-learn: Machine Learning in Python,'' \emph{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{jemili2024}
+\nm{F.~Jemili}, \nm{K.~Jouini}, and \nm{O.~Korbaa}, ``Intrusion Detection Based on Concept Drift Detection and Online Incremental Learning,'' \emph{International Journal of Pervasive Computing and Communications}, vol.~21, no.~1, pp.~81--99, 2024. DOI: 10.1108/IJPCC-12-2023-0358.
+
+\bibitem{gomes2017}
+\nm{H.~M.~Gomes}, \nm{A.~Bifet}, \nm{J.~Read}, \nm{J.~P.~Barddal}, \nm{F.~Enembreck}, \nm{B.~Pfharinger}, \nm{G.~Holmes}, and \nm{T.~Abdessalem}, ``Adaptive Random Forests for Evolving Data Stream Classification,'' \emph{Machine Learning}, vol.~106, no.~9--10, pp.~1469--1495, 2017.
+
+\bibitem{bifet2010}
+\nm{A.~Bifet}, \nm{G.~Holmes}, \nm{R.~Kirkby}, and \nm{B.~Pfahringer}, ``MOA: Massive Online Analysis,'' \emph{Journal of Machine Learning Research}, vol.~11, pp.~1601--1604, 2010.
+
+\bibitem{domingos2000}
+\nm{P.~Domingos} and \nm{G.~Hulten}, ``Mining High-Speed Data Streams,'' in \emph{Proc. ACM SIGKDD International Conference on Knowledge Discovery and Data Mining (KDD)}, 2000, pp.~71--80.
+
+\bibitem{gama2004}
+\nm{J.~Gama}, \nm{P.~Medas}, \nm{G.~Castillo}, and \nm{P.~Rodrigues}, ``Learning with Drift Detection,'' in \emph{Proc. Brazilian Symposium on Artificial Intelligence (SBIA)}, 2004, pp.~286--295.
+
+\bibitem{hoeffding1963}
+\nm{W.~Hoeffding}, ``Probability Inequalities for Sums of Bounded Random Variables,'' \emph{Journal of the American Statistical Association}, vol.~58, no.~301, pp.~13--30, 1963.
+
+\end{thebibliography}
+}
+
+\end{document}

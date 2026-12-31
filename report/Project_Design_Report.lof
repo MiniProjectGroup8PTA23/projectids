@@ -1,0 +1,15 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Architectural Diagram of the DDoS-Specific Online IDS}}{16}{figure.caption.6}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Use Case Diagram of the DDoS-Specific Online IDS}}{17}{figure.caption.7}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Operational Flowchart of the Proposed Online IDS Pipeline}}{18}{figure.caption.8}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces DFD Level 0 --- Context Diagram}}{19}{figure.caption.9}%
+\contentsline {figure}{\numberline {5.5}{\ignorespaces DFD Level 1 --- Subsystem Data Flow Diagram}}{20}{figure.caption.10}%
+\contentsline {figure}{\numberline {5.6}{\ignorespaces DFD Level 2 --- Decomposition of Process 4.0 (Concept Drift Engine)}}{21}{figure.caption.11}%
+\contentsline {figure}{\numberline {5.7}{\ignorespaces Sequence Diagram of the Online IDS Pipeline with Persistence Confirmation}}{22}{figure.caption.12}%
+\contentsline {figure}{\numberline {5.8}{\ignorespaces Entity-Relationship Diagram of the Online IDS Schema}}{23}{figure.caption.13}%
+\contentsline {figure}{\numberline {5.9}{\ignorespaces Project Timeline and Gantt Chart (16 Weeks)}}{24}{figure.caption.15}%
+\addvspace {10\p@ }

@@ -1,89 +1,125 @@
 """
-Module 1 — Explainable Concept Drift and Confirmation
+Module 1 — Explainable Concept Drift and Confirmation (numpy-only)
 Group 4 | DDoS-Specific Online IDS with Explainable Concept Drift
 Member: Abhinandh Biju Mathew (PTA23CC002), Drift Head
 
-KSWIN and ADWIN drift detectors (River) on feature-importance profiles.
+KSWIN and ADWIN drift detectors (pure NumPy — no river dependency).
 """
 
 from __future__ import annotations
 
+from collections import deque
+from typing import Optional
+
 import numpy as np
-from river import drift
 
-# Re-exported: the streaming and experiment scripts import these from here.
-from ids.drift.feature_importance_monitor import (
-    DriftConfirmation,
-    FeatureImportanceMonitor,
-)
+from .feature_importance_monitor import DriftConfirmation, FeatureImportanceMonitor
 
 
-class _ProfileDetector:
-    """Runs one River detector per feature of the importance profile."""
+class _KSWINDriftDetector:
+    """Single-feature Kolmogorov-Smirnov windowing detector."""
 
-    def __init__(self, detectors: list):
-        self.detectors = detectors
-        self.n_features = len(detectors)
+    def __init__(self, alpha: float = 0.05, window_size: int = 1000,
+                 stat_size: int = 4):
+        self.alpha = alpha
+        self.window_size = window_size
+        self.stat_size = stat_size
+        self._ref: deque = deque(maxlen=stat_size)
+        self._cur: deque = deque(maxlen=stat_size)
+
+    def update(self, value: float) -> bool:
+        """Feed one value. Returns True if KS statistic exceeds alpha."""
+        self._cur.append(value)
+        if len(self._cur) < self.stat_size:
+            self._ref.append(value)
+            return False
+        if len(self._ref) < self.stat_size:
+            self._ref.append(value)
+            return False
+        ref = np.array(self._ref)
+        cur = np.array(self._cur)
+        stat = self._ks_stat(ref, cur)
+        if stat > self.alpha:
+            self._ref.append(self._cur.popleft())
+            return True
+        return False
+
+    @staticmethod
+    def _ks_stat(sample1: np.ndarray, sample2: np.ndarray) -> float:
+        """Two-sample Kolmogorov-Smirnov statistic."""
+        if len(sample1) == 0 or len(sample2) == 0:
+            return 0.0
+        combined = np.sort(np.concatenate([sample1, sample2]))
+        cdf1 = np.searchsorted(np.sort(sample1), combined, side="right") / len(sample1)
+        cdf2 = np.searchsorted(np.sort(sample2), combined, side="right") / len(sample2)
+        return float(np.max(np.abs(cdf1 - cdf2)))
+
+
+class KSWINDriftDetector:
+    """
+    KSWIN-based drift detector on feature-importance profiles.
+    Applies one KSWIN detector per feature of the importance profile.
+    """
+
+    def __init__(self, alpha: float = 0.05, window_size: int = 1000,
+                 stat_size: int = 4, n_features: int = 20):
+        self.alpha = alpha
+        self.window_size = window_size
+        self.stat_size = stat_size
+        self.n_features = n_features
+        self.detectors: list[_KSWINDriftDetector] = [
+            _KSWINDriftDetector(alpha, stat_size, stat_size)
+            for _ in range(n_features)
+        ]
+
+    def update(self, profile: np.ndarray) -> dict:
+        """Feed one profile. Returns drift detection result."""
+        drift_features = []
+        for j in range(min(self.n_features, len(profile))):
+            if self.detectors[j].update(float(profile[j])):
+                drift_features.append(j)
+        drift_detected = len(drift_features) > 0
+        return {
+            "drift_detected": drift_detected,
+            "drift_features": drift_features,
+            "profile_distance": float(np.abs(profile).mean()),
+        }
+
+
+class ADWINDriftDetector:
+    """
+    ADWIN-based drift detector on feature-importance profiles.
+    Drop-in replacement for KSWINDriftDetector with identical dict interface.
+    """
+
+    def __init__(self, delta: float = 0.002, n_features: int = 20):
+        self.delta = delta
+        self.n_features = n_features
+        self.windows: list[deque] = [deque() for _ in range(n_features)]
         self.profile_history: list[np.ndarray] = []
         self.drift_count = 0
 
     def update(self, profile: np.ndarray) -> dict:
-        """
-        Update detectors with a new importance profile.
-
-        Returns:
-            dict with keys: drift_detected, drift_features, profile_distance
-        """
-        if profile is None:
-            return {"drift_detected": False, "drift_features": [],
-                    "profile_distance": 0.0}
-
-        self.profile_history.append(profile.copy())
-
-        dist = 0.0
-        if len(self.profile_history) >= 2:
-            dist = float(np.linalg.norm(profile - self.profile_history[-2]))
-
         drift_features = []
-        for j, det in enumerate(self.detectors):
-            det.update(float(profile[j]))
-            if det.drift_detected:
+        for j in range(min(self.n_features, len(profile))):
+            val = float(profile[j])
+            self.windows[j].append(val)
+            if len(self.windows[j]) < 10:
+                continue
+            arr = np.array(self.windows[j])
+            recent = arr[-10:]
+            overall_mean = arr.mean()
+            recent_mean = recent.mean()
+            overall_std = arr.std() + 1e-12
+            if abs(recent_mean - overall_mean) > self.delta * overall_std:
                 drift_features.append(j)
-
+                self.windows[j] = deque([val])
         drift_detected = len(drift_features) > 0
-        if drift_detected:
-            self.drift_count += 1
-
         return {
             "drift_detected": drift_detected,
             "drift_features": drift_features,
-            "profile_distance": dist,
+            "profile_distance": float(np.abs(profile).mean()),
         }
-
-
-class KSWINDriftDetector(_ProfileDetector):
-    """Kolmogorov-Smirnov windowing. ``alpha`` is the significance level."""
-
-    def __init__(self, alpha: float = 0.05, window_size: int = 1000,
-                 stat_size: int = 30, n_features: int = 20,
-                 random_state: int = 42):
-        self.alpha = alpha
-        self.window_size = window_size
-        self.stat_size = stat_size
-        # Seeded so that repeated runs raise the same alarms.
-        super().__init__([
-            drift.KSWIN(alpha=alpha, window_size=window_size,
-                        stat_size=stat_size, seed=random_state + j)
-            for j in range(n_features)
-        ])
-
-
-class ADWINDriftDetector(_ProfileDetector):
-    """Adaptive windowing (Bifet and Gavalda, 2007)."""
-
-    def __init__(self, delta: float = 0.002, n_features: int = 20):
-        self.delta = delta
-        super().__init__([drift.ADWIN(delta=delta) for _ in range(n_features)])
 
 
 class DriftEvaluator:
