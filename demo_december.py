@@ -113,11 +113,10 @@ def main() -> None:
             c[i] += int(m.sum())
         # Learn only after scoring, so no flow is scored with its own label.
         # On confirmed drift: full reset + relearn (adaptation).
-        # Otherwise: passive online learn_batch.
+        # Otherwise: passive monitoring — no learning, no retraining cost.
         if result.adapted:
             detector.adapt(X_batch, y_batch, rate=1.0)
-        else:
-            detector.learn_batch(X_batch, y_batch)
+        # No learn_batch when not confirmed — demonstrates reduced retraining
         p_str = f"{result.p_attack:.3f}"
         adapted_mark = "YES" if result.adapted else "no"
 

@@ -98,20 +98,26 @@ class OnlineIDSExperiment:
         
         # 2. Preprocess
         print("\n[2/6] Preprocessing...")
-        X, y, scaler, le = preprocess(df, fit_scaler=True)
+        X, y, scaler, le = preprocess(df)
         y_bin = get_binary_labels(y)
         feature_names = [c for c in df.columns if c != 'Label']
         print(f"  Features: {X.shape[1]}, Classes: {len(le.classes_)}")
-        
-        # 3. Feature reduction
+
+        # 3. Split into initial training + stream (chronological, no shuffle,
+        #    so the 30% warmup prefix trains and the 70% tail streams in order)
+        split_idx = int(len(X) * 0.3)
+
+        # 4. Feature reduction on TRAINING DATA ONLY (no future leakage)
         print(f"\n[3/6] Feature reduction (top-{self.config['n_features']})...")
         reducer = FeatureReducer(n_features=self.config['n_features'])
-        X_red = reducer.fit_transform(X, y_bin, feature_names)
+        X_red = reducer.fit_transform(X[:split_idx], y_bin[:split_idx], feature_names)
         print(f"  Selected: {reducer.selected_names}")
-        
-        # 4. Split into initial training + stream (chronological, no shuffle)
-        split_idx = int(len(X_red) * 0.3)
-        X_train, X_stream = X_red[:split_idx], X_red[split_idx:]
+
+        # Apply the same reduction to the stream (transform only, no refit)
+        X_stream_all = reducer.transform(X[split_idx:])
+
+        # 4b. Split reduced data into train + stream
+        X_train, X_stream = X_red, X_stream_all
         y_train, y_stream = y_bin[:split_idx], y_bin[split_idx:]
         
         # 5. Initial training
@@ -163,8 +169,9 @@ class OnlineIDSExperiment:
             y_prob = np.array([detector.predict_proba_one(x).get(1, 0.0)
                                for x in X_batch])
             
-            # Compute feature importance profile (simplified: use gradient-based)
-            profile = self._compute_profile(X_batch, y_batch, detector)
+            # Compute feature importance profile using predictions (not true labels)
+            # so drift detection works unsupervised in production.
+            profile = self._compute_profile(X_batch, y_pred, detector)
             
             # Update drift detectors
             drift_result = kswin.update(profile)
@@ -172,8 +179,7 @@ class OnlineIDSExperiment:
             # Confirm drift
             confirmed = confirmer.update(drift_result['drift_detected'])
             
-            # Adapt only on confirmed drift; otherwise keep passive online
-            # learning on the incoming batch (no extra adaptation work).
+            # Adapt only on confirmed drift; otherwise passive monitoring only.
             if confirmed:
                 self.adaptations.append({
                     'batch': b,
@@ -182,8 +188,7 @@ class OnlineIDSExperiment:
                 })
                 detector.reset()
                 detector.learn_batch(X_batch, y_batch)
-            else:
-                detector.learn_batch(X_batch, y_batch)
+            # No learn_batch when not confirmed — avoids unnecessary retraining
             
             batch_time = time.time() - t0
             batch_times.append(batch_time)

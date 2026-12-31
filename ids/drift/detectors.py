@@ -59,16 +59,24 @@ class KSWINDriftDetector:
     """
     KSWIN-based drift detector on feature-importance profiles.
     Applies one KSWIN detector per feature of the importance profile.
+
+    Uses Bonferroni-corrected alpha (alpha / n_features) per feature to
+    control the family-wise false-alarm rate across all features. Only flags
+    drift when at least 2 features simultaneously exceed their threshold,
+    avoiding spurious single-feature noise.
     """
 
     def __init__(self, alpha: float = 0.05, window_size: int = 1000,
-                 stat_size: int = 4, n_features: int = 20):
+                 stat_size: int = 4, n_features: int = 20,
+                 min_features: int = 2):
         self.alpha = alpha
+        self.per_feature_alpha = alpha / max(1, n_features)  # Bonferroni
         self.window_size = window_size
         self.stat_size = stat_size
         self.n_features = n_features
+        self.min_features = min(min_features, n_features)  # cap at n_features
         self.detectors: list[_KSWINDriftDetector] = [
-            _KSWINDriftDetector(alpha, stat_size, stat_size)
+            _KSWINDriftDetector(self.per_feature_alpha, stat_size, stat_size)
             for _ in range(n_features)
         ]
 
@@ -78,7 +86,8 @@ class KSWINDriftDetector:
         for j in range(min(self.n_features, len(profile))):
             if self.detectors[j].update(float(profile[j])):
                 drift_features.append(j)
-        drift_detected = len(drift_features) > 0
+        # Require multiple features to alarm — single-feature spikes are noise
+        drift_detected = len(drift_features) >= self.min_features
         return {
             "drift_detected": drift_detected,
             "drift_features": drift_features,
@@ -90,11 +99,18 @@ class ADWINDriftDetector:
     """
     ADWIN-based drift detector on feature-importance profiles.
     Drop-in replacement for KSWINDriftDetector with identical dict interface.
+
+    Uses a looser delta per feature (delta * n_features scaling) and requires
+    at least 2 features to alarm simultaneously, controlling false alarms
+    across the feature dimension.
     """
 
-    def __init__(self, delta: float = 0.002, n_features: int = 20):
+    def __init__(self, delta: float = 0.002, n_features: int = 20,
+                 min_features: int = 2):
         self.delta = delta
+        self.per_feature_delta = delta / max(1, n_features)
         self.n_features = n_features
+        self.min_features = min(min_features, n_features)  # cap at n_features
         self.windows: list[deque] = [deque() for _ in range(n_features)]
         self.profile_history: list[np.ndarray] = []
         self.drift_count = 0
@@ -111,10 +127,10 @@ class ADWINDriftDetector:
             overall_mean = arr.mean()
             recent_mean = recent.mean()
             overall_std = arr.std() + 1e-12
-            if abs(recent_mean - overall_mean) > self.delta * overall_std:
+            if abs(recent_mean - overall_mean) > self.per_feature_delta * overall_std:
                 drift_features.append(j)
                 self.windows[j] = deque([val])
-        drift_detected = len(drift_features) > 0
+        drift_detected = len(drift_features) >= self.min_features
         return {
             "drift_detected": drift_detected,
             "drift_features": drift_features,

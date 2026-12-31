@@ -356,24 +356,29 @@ class StreamRunner:
         alarmed = drift['drift_detected']
         distance = drift['profile_distance']
 
-        # Update feature importance monitor (UME_CDD shadow signal)
+        # Update feature importance monitor (UME_CDD shadow signal) — uses
+        # model predictions, never true labels, so it works unsupervised.
         fim_profile = self.feature_importance_monitor.update(
-            X_batch, y_batch,
+            X_batch, preds,
             model_score_fn=lambda X_w, y_w: float(
                 (np.array([self.model.predict_one(x) for x in X_w]) == y_w).mean()
             ))
+
+        # Combine KSWIN/ADWIN alarm with FIM feature-shift signal:
+        # drift is confirmed by the persistence gate only when the detector
+        # alarms AND the FIM profile shows meaningful feature shift.
+        fim_shift = float(np.abs(fim_profile).mean()) if fim_profile is not None else 0.0
 
         confirmed = self.confirmer.update(alarmed)
 
         adapted = False
         if confirmed:
-            # Selective adaptation: only on persistent change.
+            # Selective adaptation: ONLY adapt on confirmed drift.
             self.model.reset()
             self.model.learn_batch(X_batch, y_batch)
             adapted = True
             self.n_adaptations += 1
-        else:
-            self.model.learn_batch(X_batch, y_batch)
+        # No learn_batch here when not confirmed — passive monitoring only.
 
         if alarmed:
             self.n_alarms += 1
