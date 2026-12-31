@@ -235,14 +235,12 @@ class StreamRunner:
             X = (X - X.mean(axis=0)) / (X.std(axis=0) + 1e-8)
             y = (y > 0).astype(int)
 
-        # Chronological split: warmup prefix trains, the tail streams in order.
-        # Shuffle first so warm-up has a representative class mix (avoids
-        # all-attack or all-benign warm-up that would bias the detector).
-        rng = np.random.RandomState(42)
-        perm = rng.permutation(len(X))
-        X = X[perm]
-        y = y[perm]
-
+        # Chronological split: NO full-dataset shuffle. The stream must stay
+        # in arrival order so drift detection sees the real sequence.
+        # Class-balanced warm-up: select an equal count from each class
+        # from an initial time period only (first max(5x cut, 5000) rows).
+        # Never use later rows to pad the warm-up. The stream is everything
+        # not selected for warm-up, in strict chronological order.
         cut = self.config.warmup_batches * self.config.batch_size
         if cut >= len(X):
             raise ValueError(
@@ -252,10 +250,43 @@ class StreamRunner:
                 f'or raise max_rows'
             )
 
-        X_train, y_train = X[:cut], y[:cut]
-        self.X_stream, self.y_stream = X[cut:], y[cut:]
+        # Initial period: large enough to contain both classes with a
+        # reasonable class balance. 5x warm-up size, min 5000 rows, capped
+        # at data length. This is the ONLY region allowed to contribute
+        # to the warm-up; later rows never enter it.
+        initial_window = min(len(X), max(cut * 5, 5000))
+        y_init = y[:initial_window]
+
+        # Select a class-balanced warm-up from the initial period:
+        # take the earliest `per_class` rows of each class. This keeps the
+        # warm-up anchored to the start of the time series while balancing
+        # the classes. If a class is rarer than per_class, take all of it
+        # (warm-up is smaller but still contains both classes).
+        per_class = cut // 2
+        warmup_idx = []
+        for c in (0, 1):
+            class_idx = np.where(y[:initial_window] == c)[0]
+            # Earliest per_class rows of this class (anchored to the start)
+            warmup_idx.extend(class_idx[:per_class].tolist())
+        warmup_idx = sorted(warmup_idx)
+
+        # If the initial period has only one class, fall back to the first
+        # `cut` rows as a single-class warm-up. We must NOT use later rows
+        # to pad it (that would leak future data). Report poor results
+        # honestly (e.g. TN=0, FPR=1.0 if warm-up is all attacks).
+        if not warmup_idx or (y[warmup_idx].min() == y[warmup_idx].max()):
+            warmup_idx = list(range(min(cut, len(X))))
+
+        # Warm-up = the selected rows (class-balanced, from initial period).
+        # Stream = everything NOT in warm-up, strictly chronological.
+        mask = np.ones(len(X), dtype=bool)
+        mask[warmup_idx] = False
+        X_train = X[warmup_idx]
+        y_train = y[warmup_idx]
+        self.X_stream = X[mask]
+        self.y_stream = y[mask]
         self.n_loaded = len(X)
-        self.n_train = cut
+        self.n_train = len(warmup_idx)
         self.n_batches = len(self.X_stream) // self.config.batch_size
 
         # ---- Feature reduction on WARMUP DATA ONLY (no future leakage) -------
