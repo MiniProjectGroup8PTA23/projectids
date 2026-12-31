@@ -451,3 +451,16 @@ __all__ = [
     "is_ddos_label", "coerce_similarhttp", "clean_value", "load_csv",
     "normalise_minmax", "standardise", "split_train_test",
 ]
+
+
+# ── Names used by experiments/streaming.py and run_experiment.py ────────────
+_PANDAS_NAMES = ("load_cic_ddos2019", "preprocess", "get_binary_labels",
+                 "select_features", "FEATURE_COLS", "DDOS_CORE_FEATURES")
+
+
+def __getattr__(name):
+    """Load the pandas-based pipeline only when one of its names is asked for."""
+    if name in _PANDAS_NAMES:
+        from ids.data import pipeline_compat
+        return getattr(pipeline_compat, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
