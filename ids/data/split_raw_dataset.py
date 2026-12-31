@@ -14,8 +14,18 @@ import time
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
 from ids.data.preprocess import FEATURE_COLS, _COL_ALIASES, _META_COLS
+
+
+def _require_pandas() -> None:
+    if pd is None:
+        raise ImportError(
+            "pandas is not installed. Install it to use split_raw_dataset.py."
+        )
 
 
 def split_raw_dataset(
@@ -35,6 +45,7 @@ def split_raw_dataset(
     Returns:
         List of Paths to the generated versioned Parquet files.
     """
+    _require_pandas()
     raw_path = Path(raw_dir)
     out_path = Path(output_dir)
     out_path.mkdir(parents=True, exist_ok=True)

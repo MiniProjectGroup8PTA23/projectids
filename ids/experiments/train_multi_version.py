@@ -12,12 +12,66 @@ from pathlib import Path
 from collections import defaultdict
 
 import numpy as np
-import pandas as pd
-from sklearn.model_selection import train_test_split
+try:
+    import pandas as pd
+except ImportError:
+    pd = None
+try:
+    from sklearn.model_selection import train_test_split
+except ImportError:
+    train_test_split = None
 
 from ids.data.preprocess import preprocess, get_binary_labels
-from ids.models.online_detector import OnlineDDoSDetector, FeatureReducer
-from ids.drift.detectors import KSWINDriftDetector, DriftConfirmation, ADWINDriftDetector
+
+# Drift and model modules live on teammates' branches; import conditionally.
+try:
+    from ids.models.online_detector import OnlineDDoSDetector, FeatureReducer
+except ImportError:
+    OnlineDDoSDetector = FeatureReducer = None
+
+try:
+    from ids.drift.detectors import KSWINDriftDetector, DriftConfirmation, ADWINDriftDetector
+except ImportError:
+    KSWINDriftDetector = DriftConfirmation = ADWINDriftDetector = None
+
+
+def _require_pandas() -> None:
+    if pd is None:
+        raise ImportError(
+            "pandas is not installed. Install it to use train_multi_version.py."
+        )
+
+
+def _require_model_modules() -> None:
+    if OnlineDDoSDetector is None:
+        raise ImportError(
+            "ids.models.online_detector is not available on this branch. "
+            "Checkout kartik-work (Module 3 - ML) to use the online detector."
+        )
+
+
+def _require_drift_modules() -> None:
+    if KSWINDriftDetector is None:
+        raise ImportError(
+            "ids.drift.detectors is not available on this branch. "
+            "Checkout abhinandh-work (Module 1 - Drift) to use drift detection."
+        )
+
+
+def _require_model_modules() -> None:
+    if OnlineDDoSDetector is None:
+        raise ImportError(
+            "ids.models.online_detector is not available on this branch. "
+            "Checkout kartik-work (Module 3 - ML) to use the online detector."
+        )
+
+
+def _require_drift_modules() -> None:
+    if KSWINDriftDetector is None:
+        raise ImportError(
+            "ids.drift.detectors is not available on this branch. "
+            "Checkout abhinandh-work (Module 1 - Drift) to use drift detection."
+        )
 
 
 def run_multi_version_experiment(
@@ -43,6 +97,9 @@ def run_multi_version_experiment(
     Returns:
         Dictionary containing detailed per-version and cumulative results.
     """
+    _require_model_modules()
+    _require_drift_modules()
+    _require_pandas()
     v_dir = Path(versions_dir)
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

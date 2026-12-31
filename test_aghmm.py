@@ -9,6 +9,15 @@ from __future__ import annotations
 import numpy as np
 
 from ids.models import AGHMMDetector, GaussianHMM, GameTheoreticThreshold, DetectionLifecycle
+from ids.models import HedgeThresholdAdapter, MovingTargetFeatureSelector, AttackerStrategyInference
+from ids.data.preprocess import (
+    FEATURE_COLS, _COL_ALIASES, _META_COLS, is_ddos_label,
+    get_binary_labels, DDOS_CORE_FEATURES, DDOS_FAMILIES
+)
+from ids.data import split_raw_dataset
+from ids.experiments import streaming
+from ids.experiments import run_experiment
+from ids.experiments import train_multi_version
 
 
 def make_rng(seed: int = 42) -> np.random.RandomState:
@@ -50,7 +59,6 @@ def test_hmm_detects_all_four_attack_types() -> None:
 def test_binary_prediction_no_false_positives_on_benign() -> None:
     """Benign traffic should rarely be predicted as DDoS."""
     rng = make_rng(2)
-    # ---- Warm-up phase: labeled data for ALL 6 states ----
     n = 100
     data = []
     labels = []
@@ -73,8 +81,6 @@ def test_binary_prediction_no_false_positives_on_benign() -> None:
 
 def test_hedge_threshold_adaptation() -> None:
     """Hedge adapter weights should shift after repeated losses."""
-    from ids.models import HedgeThresholdAdapter
-
     adapter = HedgeThresholdAdapter(
         attack_type="ATTACK_VOLUMETRIC",
         candidates=[0.05, 0.09, 0.12, 0.15],
@@ -92,8 +98,6 @@ def test_hedge_threshold_adaptation() -> None:
 
 def test_moving_target_feature_selector_deterministic() -> None:
     """Same batch_id should yield the same feature subset."""
-    from ids.models import MovingTargetFeatureSelector
-
     sel = MovingTargetFeatureSelector(n_features=20, subset_size=8, seed=42)
     s1 = sel.select(5)
     s2 = sel.select(5)
@@ -105,8 +109,6 @@ def test_moving_target_feature_selector_deterministic() -> None:
 def test_detection_lifecycle_transitions() -> None:
     """Lifecycle should move MONITOR -> ALARM -> CONFIRM -> ADAPT -> COOLDOWN."""
     from ids.models import DetectionLifecycle
-    from ids.models.game_theoretic import GameTheoreticThreshold
-
     gt = GameTheoreticThreshold(C_adapt=1.0, C_miss=10.0)
     thr = gt.base_threshold()
     lc = DetectionLifecycle(warmup_batches=1, confirm_batches=1, cooldown_batches=1)
@@ -181,6 +183,68 @@ def test_per_type_thresholds_differ() -> None:
     print("PASS: test_per_type_thresholds_differ")
 
 
+def test_is_ddos_label_treats_all_non_benign_as_attack() -> None:
+    """is_ddos_label should treat every non-benign label as an attack."""
+    # Benign variants -> False
+    assert is_ddos_label("BENIGN") is False
+    assert is_ddos_label("benign") is False
+    assert is_ddos_label("NORMAL") is False
+    assert is_ddos_label("normal") is False
+    assert is_ddos_label("0") is False
+    assert is_ddos_label("false") is False
+    assert is_ddos_label("n") is False
+    assert is_ddos_label("no") is False
+    assert is_ddos_label("-") is False
+    assert is_ddos_label("") is False
+    assert is_ddos_label(None) is False
+
+    # Everything else is an attack
+    assert is_ddos_label("DDoS") is True
+    assert is_ddos_label("ddos") is True
+    assert is_ddos_label("Portscan") is True
+    assert is_ddos_label("portscan") is True
+    assert is_ddos_label("Brute Force") is True
+    assert is_ddos_label("brute force") is True
+    assert is_ddos_label("Web Attack") is True
+    assert is_ddos_label("web attack") is True
+    assert is_ddos_label("UDP Flood") is True
+    assert is_ddos_label("1") is True
+    print("PASS: test_is_ddos_label_treats_all_non_benign_as_attack")
+
+
+def test_preprocess_exports_names() -> None:
+    """preprocess.py must export FEATURE_COLS, _COL_ALIASES, _META_COLS."""
+    assert len(FEATURE_COLS) > 0, "FEATURE_COLS should not be empty"
+    assert len(_COL_ALIASES) > 0, "_COL_ALIASES should not be empty"
+    assert len(_META_COLS) > 0, "_META_COLS should not be empty"
+    assert len(DDOS_CORE_FEATURES) > 0, "DDOS_CORE_FEATURES should not be empty"
+    print("PASS: test_preprocess_exports_names")
+
+
+def test_split_raw_dataset_imports() -> None:
+    """split_raw_dataset.py must import without error (uses FEATURE_COLS etc.)."""
+    import ids.data.split_raw_dataset  # noqa: F401
+    print("PASS: test_split_raw_dataset_imports")
+
+
+def test_streaming_imports() -> None:
+    """streaming.py must import without error (conditional drift/model imports)."""
+    import ids.experiments.streaming  # noqa: F401
+    print("PASS: test_streaming_imports")
+
+
+def test_run_experiment_imports() -> None:
+    """run_experiment.py must import without error (conditional drift/model imports)."""
+    import ids.experiments.run_experiment  # noqa: F401
+    print("PASS: test_run_experiment_imports")
+
+
+def test_train_multi_version_imports() -> None:
+    """train_multi_version.py must import without error (conditional drift/model imports)."""
+    import ids.experiments.train_multi_version  # noqa: F401
+    print("PASS: test_train_multi_version_imports")
+
+
 if __name__ == "__main__":
     test_hmm_detects_all_four_attack_types()
     test_binary_prediction_no_false_positives_on_benign()
@@ -189,4 +253,10 @@ if __name__ == "__main__":
     test_detection_lifecycle_transitions()
     test_aghmm_detector_full_pipeline()
     test_per_type_thresholds_differ()
+    test_is_ddos_label_treats_all_non_benign_as_attack()
+    test_preprocess_exports_names()
+    test_split_raw_dataset_imports()
+    test_streaming_imports()
+    test_run_experiment_imports()
+    test_train_multi_version_imports()
     print("\nALL TESTS PASSED")

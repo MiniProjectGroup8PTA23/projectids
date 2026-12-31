@@ -112,8 +112,8 @@ def main() -> None:
         )
 
         if result.adapted:
-            line += f"   >>> ADAPTATION TRIGGERED for {result.adapted_type}"
-            key_events.append(f"Batch {result.batch_id}: ADAPTATION for {result.adapted_type} (P={result.p_attack:.3f})")
+            line += f"   >>> DRIFT CONFIRMED — ADAPT SIGNAL for {result.adapted_type}"
+            key_events.append(f"Batch {result.batch_id}: ADAPT SIGNAL for {result.adapted_type} (P={result.p_attack:.3f})")
 
         print(line)
 

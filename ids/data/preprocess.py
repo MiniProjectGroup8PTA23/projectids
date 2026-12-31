@@ -111,7 +111,7 @@ COL_ALIASES: dict[str, str] = {
     "similar_http": "similarhttp",
 }
 
-# Attack family keywords for binary labelling
+# Attack family keywords for binary labelling (kept for backward compat)
 DDOS_FAMILIES: set[str] = {
     "ddos", "ddos_attack", "ddos_flood", "ddos-slowloris", "ddos-synflood",
     "ddos-udpflood", "ddos-httpflood", "ddos-reflection",
@@ -119,6 +119,169 @@ DDOS_FAMILIES: set[str] = {
     "dos", "dos_attack", "denial of service",
     "attack", "malicious",
 }
+
+# Metadata columns (non-feature, non-label) used by split_raw_dataset.py
+_META_COLS: set[str] = {
+    "flow_id", "src_ip", "dst_ip", "src_port", "dst_port",
+    "protocol", "timestamp",
+}
+
+# Label column names
+_LABEL_COLS: set[str] = {"label", "class", "attack_type", "similarhttp", "similar_http"}
+
+# Feature columns: all canonical names that aren't metadata or labels
+_FEATURE_COLS: list[str] = sorted(
+    {v for v in COL_ALIASES.values()
+     if v not in _META_COLS and v not in _LABEL_COLS}
+)
+
+# Public alias for FEATURE_COLS
+FEATURE_COLS: list[str] = _FEATURE_COLS
+
+# Backward-compat alias for COL_ALIASES
+_COL_ALIASES: dict[str, str] = COL_ALIASES
+
+# Core DDoS features (subset used by experiments)
+DDOS_CORE_FEATURES: list[str] = [
+    "flow_duration", "tot_fwd_pkts", "tot_bwd_pkts",
+    "flow_byts_s", "flow_pkts_s",
+    "flow_iat_mean", "flow_iat_std",
+    "fwd_pkt_len_max", "fwd_pkt_len_mean",
+    "bwd_pkt_len_max", "bwd_pkt_len_mean",
+    "syn_flag_cnt", "ack_flag_cnt",
+]
+
+
+def load_cic_ddos2019(
+    data_dir: str | Path = "ids/data",
+    sample_frac: float = 1.0,
+    max_rows_per_file: int | None = None,
+) -> pd.DataFrame:
+    """
+    Load CIC-DDoS2019 CSV files from a directory.
+
+    Reads all CSV files recursively from ``data_dir``, concatenates them,
+    and optionally samples or limits rows. Returns a single DataFrame with
+    raw column names as found in the files.
+
+    Parameters
+    ----------
+    data_dir : str | Path
+        Directory containing raw CSV files.
+    sample_frac : float
+        Fraction of rows to sample (0 < sample_frac <= 1). Default 1.0.
+    max_rows_per_file : int | None
+        Maximum rows to read from each file. None = read all.
+
+    Returns
+    -------
+    pd.DataFrame
+        Concatenated raw flow data.
+    """
+    import pandas as pd
+
+    data_path = Path(data_dir)
+    csv_files = sorted(data_path.rglob("*.csv"))
+    if not csv_files:
+        raise FileNotFoundError(f"No CSV files found in {data_path}")
+
+    frames = []
+    for f in csv_files:
+        df = pd.read_csv(f, nrows=max_rows_per_file, low_memory=False)
+        frames.append(df)
+
+    if not frames:
+        return pd.DataFrame()
+
+    df = pd.concat(frames, ignore_index=True)
+
+    if 0.0 < sample_frac < 1.0:
+        df = df.sample(frac=sample_frac, random_state=42).reset_index(drop=True)
+
+    return df
+
+
+def preprocess(
+    df: pd.DataFrame,
+    label_column: str | None = None,
+    feature_columns: list[str] | None = None,
+    max_rows: int | None = None,
+) -> tuple[np.ndarray, np.ndarray, list[str], object]:
+    """
+    Preprocess a raw flow DataFrame into feature matrix and labels.
+
+    Wrapper around :func:`load_csv` that accepts a DataFrame instead of a
+    file path. Converts the DataFrame to CSV in memory and loads it.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        Raw flow data with canonical column names.
+    label_column : str | None
+        Name of the label column. Auto-detected if None.
+    feature_columns : list[str] | None
+        Feature columns to use. All non-label columns if None.
+    max_rows : int | None
+        Maximum rows to use.
+
+    Returns
+    -------
+    X : np.ndarray
+        Feature matrix.
+    y : np.ndarray
+        Binary labels (1 = DDoS, 0 = BENIGN).
+    feature_names : list[str]
+        Feature column names.
+    le : object
+        Placeholder label encoder (None, kept for API compatibility).
+    """
+    import io
+    import csv
+
+    buf = io.StringIO()
+    df.to_csv(buf, index=False)
+    buf.seek(0)
+
+    reader = csv.reader(buf)
+    header = next(reader, None)
+    if header is None:
+        raise ValueError("Empty DataFrame")
+
+    norm_header = [map_column(h) for h in header]
+
+    if label_column is None:
+        for cand in ("label", "class", "attack_type"):
+            if cand in norm_header:
+                label_column = cand
+                break
+    label_idx = norm_header.index(label_column) if label_column in norm_header else -1
+
+    if feature_columns is not None:
+        feat_idx = [norm_header.index(fc) for fc in feature_columns if fc in norm_header]
+        feature_names = [norm_header[i] for i in feat_idx]
+    else:
+        feat_idx, feature_names = [], []
+        for i, name in enumerate(norm_header):
+            if i == label_idx:
+                continue
+            feat_idx.append(i)
+            feature_names.append(name)
+
+    rows, labels = [], []
+    for row in reader:
+        if max_rows is not None and len(rows) >= max_rows:
+            break
+        if len(row) != len(header):
+            continue
+        rows.append([clean_value(row[i]) for i in feat_idx])
+        if label_idx >= 0:
+            labels.append(1 if is_ddos_label(row[label_idx]) else 0)
+        else:
+            labels.append(0)
+
+    X = np.array(rows, dtype=float) if rows else np.zeros((0, len(feature_names)))
+    y = np.array(labels, dtype=int) if labels else np.zeros(X.shape[0], dtype=int)
+    return X, y, feature_names, None
 
 
 def normalise_column_name(name: str) -> str:
@@ -138,16 +301,31 @@ def map_column(name: str) -> str:
 
 
 def is_ddos_label(raw) -> bool:
-    """Return True if a raw label cell indicates DDoS/attack."""
+    """Return True if a raw label cell indicates DDoS/attack.
+
+    Treats every non-benign label as an attack. CIC-DDoS2019 labels like
+    'DDoS', 'Portscan', 'Brute Force', 'Web Attack', etc. are all attacks.
+    Only explicitly benign labels are treated as non-attacks.
+    """
     if raw is None:
         return False
     cell = str(raw).strip().lower()
-    if cell in ("1", "true", "yes", "y", "attack", "malicious"):
-        return True
-    for fam in DDOS_FAMILIES:
-        if fam in cell:
-            return True
-    return False
+    # Explicitly benign values are not attacks
+    if cell in ("benign", "normal", "0", "false", "n", "no", "-", ""):
+        return False
+    # Everything else is treated as an attack
+    return True
+
+
+def get_binary_labels(y) -> np.ndarray:
+    """Convert multi-class labels to binary (1 = DDoS/attack, 0 = BENIGN).
+
+    Works on label arrays of strings or integers. Anything that is not
+    explicitly benign is treated as an attack.
+    """
+    if isinstance(y, np.ndarray):
+        return np.array([1 if is_ddos_label(v) else 0 for v in y], dtype=int)
+    return np.array([1 if is_ddos_label(v) else 0 for v in y], dtype=int)
 
 
 def coerce_similarhttp(raw) -> float:

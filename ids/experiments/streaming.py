@@ -18,13 +18,38 @@ from pathlib import Path
 
 import numpy as np
 from ids.data.preprocess import get_binary_labels, preprocess
-from ids.drift.detectors import (
-    ADWINDriftDetector,
-    DriftConfirmation,
-    DriftEvaluator,
-    KSWINDriftDetector,
-)
-from ids.models.online_detector import FeatureReducer, OnlineDDoSDetector
+
+# Drift and model modules live on teammates' branches; import conditionally.
+try:
+    from ids.drift.detectors import (
+        ADWINDriftDetector,
+        DriftConfirmation,
+        DriftEvaluator,
+        KSWINDriftDetector,
+    )
+except ImportError:
+    ADWINDriftDetector = DriftConfirmation = DriftEvaluator = KSWINDriftDetector = None
+
+try:
+    from ids.models.online_detector import FeatureReducer, OnlineDDoSDetector
+except ImportError:
+    FeatureReducer = OnlineDDoSDetector = None
+
+
+def _require_drift_modules() -> None:
+    if ADWINDriftDetector is None:
+        raise ImportError(
+            "ids.drift.detectors is not available on this branch. "
+            "Checkout abhinandh-work (Module 1 - Drift) to use drift detection."
+        )
+
+
+def _require_model_modules() -> None:
+    if OnlineDDoSDetector is None:
+        raise ImportError(
+            "ids.models.online_detector is not available on this branch. "
+            "Checkout kartik-work (Module 3 - ML) to use the online detector."
+        )
 
 
 @dataclass
@@ -139,6 +164,8 @@ class StreamRunner:
     # ------------------------------------------------------------------ setup
 
     def _prepare(self) -> None:
+        _require_model_modules()
+        _require_drift_modules()
         from ids.data.preprocess import load_cic_ddos2019
         import warnings
 
