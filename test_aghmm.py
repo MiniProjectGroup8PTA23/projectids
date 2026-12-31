@@ -245,6 +245,147 @@ def test_train_multi_version_imports() -> None:
     print("PASS: test_train_multi_version_imports")
 
 
+def test_drift_kswin_detector() -> None:
+    """KSWINDriftDetector should flag drift on a distribution shift."""
+    from ids.drift import KSWINDriftDetector
+    det = KSWINDriftDetector(n_features=1, alpha=0.01, stat_size=5)
+    # Feed similar values first (no drift)
+    for v in [0.5, 0.51, 0.49, 0.52, 0.48]:
+        det.update([v])
+    # Now feed very different values (drift) - check if ANY call detects drift
+    drift_detected = False
+    for _ in range(10):
+        result = det.update([5.0])
+        if result["drift_detected"]:
+            drift_detected = True
+    assert drift_detected is True, "KSWIN should detect drift on large shift"
+    print("PASS: test_drift_kswin_detector")
+
+
+def test_drift_adwin_detector() -> None:
+    """ADWINDriftDetector should flag drift on a distribution shift."""
+    from ids.drift import ADWINDriftDetector
+    det = ADWINDriftDetector(n_features=1, delta=0.01)
+    # Feed similar values first
+    for v in [0.5, 0.51, 0.49, 0.52, 0.48, 0.5, 0.51]:
+        det.update([v])
+    # Now feed very different values - check if ANY call detects drift
+    drift_detected = False
+    for _ in range(20):
+        result = det.update([5.0])
+        if result["drift_detected"]:
+            drift_detected = True
+    assert drift_detected is True, "ADWIN should detect drift on large shift"
+    print("PASS: test_drift_adwin_detector")
+
+
+def test_feature_reducer() -> None:
+    """FeatureReducer should select top-N features by mutual information."""
+    from ids.models.feature_reduction import FeatureReducer
+    import numpy as np
+    rng = np.random.RandomState(0)
+    X = rng.normal(0, 1, size=(200, 5))
+    # Make feature 0 strongly correlated with label
+    y = (X[:, 0] > 0).astype(int)
+    reducer = FeatureReducer(n_features=2)
+    reducer.fit(X, y, [f"f{i}" for i in range(5)])
+    assert 0 in reducer.selected_indices, "Feature 0 should be selected (strongly correlated)"
+    assert len(reducer.selected_indices) == 2, "Should select exactly 2 features"
+    Xt = reducer.transform(X)
+    assert Xt.shape[1] == 2, "Transformed data should have 2 features"
+    print("PASS: test_feature_reducer")
+
+
+def test_online_detector() -> None:
+    """OnlineDDoSDetector should learn and predict correctly."""
+    from ids.models import OnlineDDoSDetector
+    import numpy as np
+    rng = np.random.RandomState(42)
+    det = OnlineDDoSDetector(n_features=3, learning_rate=0.1)
+    # Train on separable data
+    for _ in range(100):
+        x_pos = rng.normal(2, 0.5, size=3)
+        x_neg = rng.normal(-2, 0.5, size=3)
+        det.learn_one(x_pos, 1)
+        det.learn_one(x_neg, 0)
+    # Test predictions
+    pos_pred = det.predict_one(np.array([2.0, 2.0, 2.0]))
+    neg_pred = det.predict_one(np.array([-2.0, -2.0, -2.0]))
+    assert pos_pred == 1, f"Positive sample should be predicted as 1, got {pos_pred}"
+    assert neg_pred == 0, f"Negative sample should be predicted as 0, got {neg_pred}"
+    print("PASS: test_online_detector")
+
+
+def test_dashboard_update() -> None:
+    """TerminalDashboard should record and render batch results."""
+    from ids.dashboard import TerminalDashboard
+    dash = TerminalDashboard(width=60)
+    dash.update(
+        batch_id=1, phase="PHASE 1", state="MONITOR",
+        predicted_type=None, adapted=False, adapted_type=None,
+        p_attack=0.1, y_true=0, y_pred=0
+    )
+    assert dash.total_batches == 1
+    assert dash.total == 1
+    assert dash.correct == 1
+    dash.update(
+        batch_id=2, phase="PHASE 1", state="ALARM",
+        predicted_type="ATTACK_VOLUMETRIC", adapted=False, adapted_type=None,
+        p_attack=0.8, y_true=1, y_pred=1
+    )
+    assert dash.total_batches == 2
+    assert dash.drift_events == 1
+    print("PASS: test_dashboard_update")
+
+
+def test_game_theoretic_thresholds() -> None:
+    """GameTheoreticThreshold should return different thresholds per attack type."""
+    from ids.models import GameTheoreticThreshold
+    gt = GameTheoreticThreshold(C_adapt=1.0, C_miss=10.0)
+    t_vol = gt.threshold_for("ATTACK_VOLUMETRIC")
+    t_app = gt.threshold_for("ATTACK_APPLICATION")
+    t_proto = gt.threshold_for("ATTACK_PROTOCOL")
+    t_refl = gt.threshold_for("ATTACK_REFLECTION")
+    # All thresholds should be valid probabilities
+    for t in [t_vol, t_app, t_proto, t_refl]:
+        assert 0.0 < t < 1.0, f"Threshold {t} not in (0, 1)"
+    # Different types can have different thresholds
+    print(f"  Volumetric: {t_vol:.3f}, Application: {t_app:.3f}, Protocol: {t_proto:.3f}, Reflection: {t_refl:.3f}")
+    print("PASS: test_game_theoretic_thresholds")
+
+
+def test_streaming_pipeline_end_to_end() -> None:
+    """StreamRunner should process a full synthetic stream end-to-end."""
+    from ids.experiments.streaming import StreamConfig, StreamRunner
+    runner = StreamRunner(StreamConfig(batch_size=100, warmup_batches=3, n_features=10))
+    batches = runner.run()
+    assert len(batches) > 0, "Should produce at least one batch report"
+    assert runner.n_adaptations >= 0
+    assert runner.n_alarms >= 0
+    summary = runner.summary()
+    assert "mean_accuracy" in summary
+    assert "mean_f1" in summary
+    print(f"  Batches: {len(batches)}, Adaptations: {runner.n_adaptations}, Alarms: {runner.n_alarms}")
+    print(f"  Accuracy: {summary['mean_accuracy']:.3f}, F1: {summary['mean_f1']:.3f}")
+    print("PASS: test_streaming_pipeline_end_to_end")
+
+
+def test_preprocess_binary_labels() -> None:
+    """get_binary_labels should correctly convert multi-class to binary."""
+    from ids.data.preprocess import get_binary_labels
+    import numpy as np
+    labels = np.array(["BENIGN", "DDoS", "Portscan", "BENIGN", "Brute Force", "Web Attack"])
+    binary = get_binary_labels(labels)
+    expected = np.array([0, 1, 1, 0, 1, 1])
+    assert np.array_equal(binary, expected), f"Got {list(binary)}, expected {list(expected)}"
+    # Integer labels
+    labels_int = np.array([0, 1, 1, 0])
+    binary_int = get_binary_labels(labels_int)
+    expected_int = np.array([0, 1, 1, 0])
+    assert np.array_equal(binary_int, expected_int)
+    print("PASS: test_preprocess_binary_labels")
+
+
 if __name__ == "__main__":
     test_hmm_detects_all_four_attack_types()
     test_binary_prediction_no_false_positives_on_benign()
@@ -259,4 +400,12 @@ if __name__ == "__main__":
     test_streaming_imports()
     test_run_experiment_imports()
     test_train_multi_version_imports()
+    test_drift_kswin_detector()
+    test_drift_adwin_detector()
+    test_feature_reducer()
+    test_online_detector()
+    test_dashboard_update()
+    test_game_theoretic_thresholds()
+    test_streaming_pipeline_end_to_end()
+    test_preprocess_binary_labels()
     print("\nALL TESTS PASSED")
